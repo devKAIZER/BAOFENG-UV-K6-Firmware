@@ -12,9 +12,43 @@ The firmware is written in C and is designed to be compiled using GCC through th
 
 KZR Firmware includes several improvements and fixes to the original firmware, including:
 
+* **S Meter + dBm Meter**
+
+  * Added an S Meter for receive signal strength in both Single Watch and Dual Watch layouts.
+  * Added a dBm indicator to display received signal strength in both Single Watch and Dual Watch layouts.
+  * Calibrated and smoothed S Meter readings for more accurate, stable, and consistent signal strength indication.
+
+* **Roger Beep Audio Control**
+
+  * Reduced Roger Beep loudness independently from receive audio, speaker volume, keypad tones, voice prompts, microphone gain, and transmit power.
+  * Applied attenuation to the supported Local, Send, and Both Roger Beep paths without changing the tone sequence, frequency pattern, timing, or PTT release behavior.
+  * Lowered the pitch of the available non-standard Roger Beep presets while preserving their sequence and duration.
+
+* **RSSI Filtering and Squelch Hysteresis**
+
+  * Added RSSI exponential moving-average filtering to reduce display and squelch fluctuations.
+  * Added stateful squelch opening and closing thresholds to prevent rapid toggling near the squelch boundary.
+  * Preserved raw RSSI values for signal-meter and calibrated signal-level displays.
+  * Reset filtering state across receiver, transmitter, and radio-mode transitions.
+
+* **Spectrum Analyzer**
+
+  * Added a menu-accessible spectrum analyzer for sequential frequency sweeps using the active VFO frequency step.
+  * Added a pre-scan range setup screen with a fixed `10.000 MHz` span.
+  * Supports UP/DOWN start-frequency adjustment and VFO-style numeric start-frequency entry.
+  * The end frequency is calculated automatically from the start frequency.
+  * Added live start, end, current, and peak frequency indicators.
+  * Added RSSI graphing, current-sweep peak detection, persistent peak tracking, and a graph peak marker.
+  * Added a peak-tuning action that stops scanning and tunes the receiver without transmitting.
+  * Preserved the existing exit behavior, returning from the live analyzer to the range setup screen.
+
 * **Single Watch UI**
 
   * Added a Single Watch interface for improved radio status monitoring.
+
+* **Redesigned Dual Watch UI**
+
+  * Redesigned Watch interface for improved radio status monitoring.
 
 * **Type Mismatch Fixes**
 
@@ -311,6 +345,11 @@ Contributions to the KZR Firmware project:
 * Fix Broken Boot Menu
 * Fix Broken DTMF Causing Hangs
 * Fix Band Switching
+* Roger Beep Volume and Tone Improvements
+* Adjustable Microphone Gain
+* RSSI Filtering and Squelch Hysteresis
+* Spectrum Analyzer
+* Persistent VFO Frequency-Step Settings
 
 ---
 
