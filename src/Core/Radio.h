@@ -2,6 +2,7 @@
     #define __RADIO_H
  
 extern const U8 MOD_LIST[10];
+extern const U16 stepList[9];
 
 extern void ListFlagSet(U8  *listbuf,U16 Data,U8  val);
 extern void GetHardWorkBand(U16 freq);

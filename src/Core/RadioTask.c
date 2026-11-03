@@ -933,6 +933,11 @@ extern void RF_RxTask(void)
         return;
     }
 
+    if (g_sysRunPara.sysRunMode == MODE_SPECTRUM)
+    {
+        return;
+    }
+
     if (Audio_CheckBusy() || alarmDat.alarmStates)
     {
         return;

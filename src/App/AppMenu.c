@@ -315,6 +315,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = 0;
         break;
     case S_INFO:
+    case S_SPECTRUM:
     default:
         g_menuInfo.inputMode = MENU_ONE_NULL;
         g_menuInfo.subMaxItem = 2;
@@ -1446,6 +1447,11 @@ extern void Menu_EnterNextLevel(void)
     else
     { // ѡ˵ģʽ
         ResetInputBuf();
+        if (g_menuInfo.menuIndex == S_SPECTRUM)
+        {
+            Spectrum_Enter();
+            return;
+        }
         if (g_menuInfo.inputMode == MENU_ONE_NULL)
         { // ǰ˵ֻʾݣʱֱӷ
             VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_EXITMENU);

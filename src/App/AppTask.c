@@ -5,6 +5,7 @@ extern void App_10msTask(void)
     g_10msFlag = FALSE;
 
     RF_Task();
+    Spectrum_Task();
     KEY_ScanTask();
     PTT_ScanTask();
     FmTaskFunc();
@@ -61,6 +62,19 @@ extern void AppRunTask(void)
         }
 
         // Alarm cancellation must be handled before the RF-TX key path.
+        return;
+    }
+
+    if (g_sysRunPara.sysRunMode == MODE_SPECTRUM ||
+        g_sysRunPara.sysRunMode == MODE_SPECTRUM_SETUP)
+    {
+        if (g_keyScan.keyEvent != KEYID_NONE)
+        {
+            keyEvent = Key_GetRealEvent();
+            Spectrum_KeyProcess(keyEvent);
+        }
+        Audio_PlayTask();
+        DtmfReceiveTask();
         return;
     }
 

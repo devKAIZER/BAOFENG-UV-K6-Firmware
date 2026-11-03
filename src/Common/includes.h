@@ -40,6 +40,7 @@
 #include "AppScanQT.h"
 #include "AppSearch.h"
 #include "AppStopWatch.h"
+#include "AppSpectrum.h"
 #include "AppTask.h"
 #include "AppWeather.h"
 #include "Battery.h"

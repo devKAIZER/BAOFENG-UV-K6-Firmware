@@ -63,6 +63,7 @@ const STR_MENU_ITEM MenuList[] =
         {vo_initialization, "Reset"},
         {vo_Null, "STOP WATCH"},
         {vo_Null, "VERSION"},
+        {vo_Null, "Spectrum Analyzer"},
 };
 
 const STR_MENU_ITEM MenuFmList[] =
@@ -284,6 +285,9 @@ extern void Menu_GetSubItemString(U8 menuIndex)
         case S_TXCTS:
         case S_OFFSE:
         case S_VFOSCAN:
+            break;
+        case S_SPECTRUM:
+            sprintf(disBuf, "%s", "OPEN");
             break;
         case S_RXDCS:
         case S_TXDCS:
