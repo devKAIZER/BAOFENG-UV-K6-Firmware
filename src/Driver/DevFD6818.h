@@ -126,7 +126,8 @@ extern void Rfic_GpioFlash( U8  gpiox );
 
 extern void Rfic_SetToneFreq( U16 dat );
 extern void  Rfic_TxSingleTone_On(U8  txOn);
-extern void Rfic_TxSingleTone_Off(void);
+extern void Rfic_TxRogerTone_On(U8 txOn);
+extern void  Rfic_TxSingleTone_Off(void);
 
 extern void Rfic_SwitchFM_AM(U8 mode);
 

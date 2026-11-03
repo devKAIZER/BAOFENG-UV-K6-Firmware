@@ -413,7 +413,7 @@ extern void RF_TxRoger(void)
         {
             rogerToneStage = 1;
             rogerToneTicks = 8;
-            Rfic_TxSingleTone_On(1);
+            Rfic_TxRogerTone_On(1);
             Rfic_SetToneFreq(F1000HZ);
             g_rfTxState = TX_ROGER_BEEP;
             return;
@@ -430,7 +430,7 @@ extern void RF_TxRoger(void)
             rogerPatternIndex = 0;
             rogerPatternInGap = 0;
             rogerToneTicks = pattern[0].durationTicks;
-            Rfic_TxSingleTone_On(1);
+            Rfic_TxRogerTone_On(1);
             Rfic_SetToneFreq(pattern[0].frequency);
             g_rfTxState = TX_ROGER_PATTERN;
             return;

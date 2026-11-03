@@ -1383,12 +1383,12 @@ void Rfic_SetToneFreq( U16 dat )
     Rfic_WriteWord( 0X71, tone1Freq );
 }
 
-void  Rfic_TxSingleTone_On(U8  txOn)
+static void Rfic_TxSingleTone_OnWithGain(U8 txOn, U8 gain)
 {      
     U16 temp;
 
     temp = Rfic_ReadWord(0X70) & 0X70FF;
-    temp = temp | 0x8000 | ((60 % 128) << 8);// Gain: 60
+    temp = temp | 0x8000 | ((gain % 128) << 8);
     Rfic_WriteWord(0x70, temp);
 
     if(txOn)
@@ -1401,6 +1401,22 @@ void  Rfic_TxSingleTone_On(U8  txOn)
     }
 
     Rfic_SetAfout(3); 
+}
+
+void  Rfic_TxSingleTone_On(U8  txOn)
+{
+    Rfic_TxSingleTone_OnWithGain(txOn, 60);
+}
+
+static void Rfic_SetRogerAfout(void)
+{
+    Rfic_WriteWord(0x48, 0xB800 | 2 << 4 | 2);
+}
+
+void Rfic_TxRogerTone_On(U8 txOn)
+{
+    Rfic_TxSingleTone_OnWithGain(txOn, 15);
+    Rfic_SetRogerAfout();
 }
 
 void Rfic_TxSingleTone_Off(void)
