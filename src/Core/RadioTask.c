@@ -706,9 +706,16 @@ const U8 RssiLevel[5][4] =
 
 static U8 RadioSignalLevel(U16 rssi, U8 band)
 {
-    U16 low = RssiLevel[band][3];
-    U16 high = RssiLevel[band][0];
+    U16 low;
+    U16 high;
 
+    if (band >= 5 || rssi == 0)
+    {
+        return 0;
+    }
+
+    low = RssiLevel[band][3];
+    high = RssiLevel[band][0];
     if (rssi < low)
     {
         return 0;
@@ -717,24 +724,14 @@ static U8 RadioSignalLevel(U16 rssi, U8 band)
     {
         return 9;
     }
-<<<<<<< Updated upstream
+
     return 1 + ((rssi - low) * 8) / (high - low);
-=======
-    if (rssi < RssiSLevelThreshold[band][1])
-    {
-        return 2;
-    }
-    if (rssi < RssiSLevelThreshold[band][2])
-    {
-        return 3;
-    }
-    return 4;
 }
 
 static S16 RadioSignalDbm(U16 rssi, U8 band)
 {
-    U8 threshold;
-    U8 nextThreshold;
+    U16 low;
+    U16 high;
     S16 dbm;
 
     if (band >= 5 || rssi == 0)
@@ -742,31 +739,20 @@ static S16 RadioSignalDbm(U16 rssi, U8 band)
         return 32767;
     }
 
-    threshold = RssiSLevelThreshold[band][0];
-    nextThreshold = RssiSLevelThreshold[band][1];
-    if (rssi < threshold)
+    low = RssiLevel[band][3];
+    high = RssiLevel[band][0];
+    if (rssi <= low)
     {
-        return -115;
+        return -121;
     }
-    if (rssi < nextThreshold)
+    if (rssi >= high)
     {
-        dbm = -115;
-        dbm += (S16)(((U32)(rssi - threshold) * 6U) /
-                     (U32)(nextThreshold - threshold));
-        return dbm;
+        return -73;
     }
 
-    threshold = nextThreshold;
-    nextThreshold = RssiSLevelThreshold[band][2];
-    if (rssi < nextThreshold)
-    {
-        dbm = -109;
-        dbm += (S16)(((U32)(rssi - threshold) * 6U) /
-                     (U32)(nextThreshold - threshold));
-        return dbm;
-    }
-
-    return -103;
+    dbm = -121;
+    dbm += (S16)(((U32)(rssi - low) * 48U) / (U32)(high - low));
+    return dbm;
 }
 
 static void ResetDisplayedSignalLevel(void)
@@ -786,7 +772,6 @@ static void ResetDisplayedSignalLevel(void)
     }
     periodSqlLevel = 0xff;
     periodSqlDbm = 32767;
->>>>>>> Stashed changes
 }
 
 extern void ResetSqlLevel(void)
@@ -805,11 +790,20 @@ extern void CalculateSqlLevel(void)
     if (g_rfState != RF_RX ||
         (g_rfRxState != GET_CALL && g_rfRxState != WAIT_RXEND))
     {
+        ResetDisplayedSignalLevel();
         return;
     }
 
-    receiverChannel = g_ChannelVfoInfo.dualAB;
-    GetHardWorkBand(g_CurrentVfo->rx->frequency / 10000);
+    if (g_sysRunPara.rfRxFlag.rxReceiveOn != ON ||
+        Rfic_GetSQLinkState() == FALSE)
+    {
+        ResetDisplayedSignalLevel();
+        return;
+    }
+
+    receiverChannel = g_radioInform.dualRxFlag ? g_ChannelVfoInfo.dualAB :
+                                                   g_ChannelVfoInfo.switchAB;
+    GetHardWorkBand(g_ChannelVfoInfo.chVfoInfo[receiverChannel].rx->frequency / 10000);
     receiverBand = g_ChannelVfoInfo.BandFlag;
     rssi = Rfic_GetRssiVal();
 
@@ -819,12 +813,8 @@ extern void CalculateSqlLevel(void)
         S16 dbm = RadioSignalDbm(rssi, receiverBand);
         periodSqlChannel = 0xfe;
 
-<<<<<<< Updated upstream
-        if (periodSqlLevel != signalLevel)
-=======
         if (rssi != 0 &&
             (periodSqlLevel != signalLevel || periodSqlDbm != dbm))
->>>>>>> Stashed changes
         {
             DisplaySingleWatchSignalDbm(signalLevel, dbm);
             periodSqlLevel = signalLevel;
@@ -842,10 +832,6 @@ extern void CalculateSqlLevel(void)
             DisplayDualWatchResetMeter();
         }
         signalLevel = RadioSignalLevel(rssi, receiverBand);
-<<<<<<< Updated upstream
-        if (periodSqlLevel != signalLevel)
-=======
->>>>>>> Stashed changes
         {
             S16 dbm = RadioSignalDbm(rssi, receiverBand);
             if (rssi != 0 &&
