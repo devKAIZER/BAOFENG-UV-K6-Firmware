@@ -1419,6 +1419,12 @@ void Rfic_TxRogerTone_On(U8 txOn)
     Rfic_SetRogerAfout();
 }
 
+void Rfic_TxRogerPattern_On(U8 txOn)
+{
+    Rfic_TxSingleTone_OnWithGain(txOn, 12);
+    Rfic_SetRogerAfout();
+}
+
 void Rfic_TxSingleTone_Off(void)
 {
     U32 freq;

@@ -21,74 +21,84 @@ typedef struct
 
 static const STR_ROGER_TONE RogerClassic[] =
 {
-    {F1200HZ, 10, 3},
-    {F900HZ, 15, 0}
-};
-static const STR_ROGER_TONE RogerDouble[] =
-{
-    {F1000HZ, 10, 5},
-    {F1000HZ, 10, 0}
-};
-static const STR_ROGER_TONE RogerDescend[] =
-{
-    {F1200HZ, 10, 3},
-    {F1000HZ, 10, 3},
-    {F800HZ, 15, 0}
-};
-static const STR_ROGER_TONE RogerAscend[] =
-{
     {F800HZ, 10, 3},
-    {F1000HZ, 10, 3},
-    {F1200HZ, 15, 0}
+    {F600HZ, 15, 0}
 };
-static const STR_ROGER_TONE RogerTwoTone[] =
+static const STR_ROGER_TONE RogerPulse[] =
 {
-    {F1000HZ, 15, 5},
-    {F1400HZ, 20, 0}
+    {F600HZ, 8, 4},
+    {F800HZ, 8, 0}
 };
-static const STR_ROGER_TONE RogerTriple[] =
+static const STR_ROGER_TONE RogerCascade[] =
 {
-    {F1000HZ, 8, 4},
-    {F1000HZ, 8, 4},
-    {F1000HZ, 15, 0}
+    {F900HZ, 6, 3},
+    {F800HZ, 6, 3},
+    {F700HZ, 6, 3},
+    {F600HZ, 12, 0}
+};
+static const STR_ROGER_TONE RogerLift[] =
+{
+    {F600HZ, 6, 3},
+    {F700HZ, 6, 3},
+    {F800HZ, 6, 3},
+    {F900HZ, 12, 0}
+};
+static const STR_ROGER_TONE RogerAlternating[] =
+{
+    {F530HZ, 8, 3},
+    {F800HZ, 8, 3},
+    {F600HZ, 8, 3},
+    {F900HZ, 12, 0}
+};
+static const STR_ROGER_TONE RogerTrident[] =
+{
+    {F660HZ, 7, 3},
+    {F750HZ, 7, 3},
+    {F660HZ, 7, 3},
+    {F800HZ, 12, 0}
 };
 static const STR_ROGER_TONE RogerRadio[] =
 {
-    {F1200HZ, 8, 5},
-    {F1800HZ, 8, 5},
-    {F1200HZ, 15, 0}
+    {F700HZ, 8, 5},
+    {F900HZ, 8, 5},
+    {F700HZ, 15, 0}
 };
-static const STR_ROGER_TONE RogerEcho[] =
+static const STR_ROGER_TONE RogerReturn[] =
 {
-    {F1400HZ, 7, 5},
-    {F900HZ, 22, 0}
+    {F800HZ, 7, 3},
+    {F530HZ, 7, 3},
+    {F800HZ, 7, 3},
+    {F660HZ, 12, 0}
 };
-static const STR_ROGER_TONE RogerChirp[] =
+static const STR_ROGER_TONE RogerGlide[] =
 {
-    {F800HZ, 6, 2},
-    {F1000HZ, 6, 2},
-    {F1200HZ, 6, 2},
-    {F1400HZ, 10, 0}
+    {F530HZ, 5, 2},
+    {F600HZ, 5, 2},
+    {F660HZ, 5, 2},
+    {F750HZ, 5, 2},
+    {F800HZ, 9, 0}
 };
+
 static const STR_ROGER_TONE RogerReverseChirp[] =
 {
-    {F1400HZ, 6, 2},
-    {F1200HZ, 6, 2},
-    {F1000HZ, 6, 2},
-    {F800HZ, 10, 0}
+    {F800HZ, 6, 2},
+    {F700HZ, 6, 2},
+    {F600HZ, 6, 2},
+    {F530HZ, 10, 0}
 };
-static const STR_ROGER_TONE RogerRadioExtended[] =
+static const STR_ROGER_TONE RogerLongtail[] =
 {
-    {F1200HZ, 10, 4},
-    {F1500HZ, 10, 4},
-    {F900HZ, 22, 0}
-};
-static const STR_ROGER_TONE RogerSignature[] =
-{
-    {F1400HZ, 7, 3},
-    {F900HZ, 7, 3},
-    {F1400HZ, 7, 3},
+    {F530HZ, 8, 4},
+    {F800HZ, 8, 4},
+    {F660HZ, 8, 4},
     {F900HZ, 16, 0}
+};
+static const STR_ROGER_TONE RogerTag[] =
+{
+    {F900HZ, 6, 2},
+    {F600HZ, 6, 2},
+    {F800HZ, 6, 2},
+    {F530HZ, 12, 0}
 };
 
 static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count);
@@ -430,7 +440,7 @@ extern void RF_TxRoger(void)
             rogerPatternIndex = 0;
             rogerPatternInGap = 0;
             rogerToneTicks = pattern[0].durationTicks;
-            Rfic_TxRogerTone_On(1);
+            Rfic_TxRogerPattern_On(1);
             Rfic_SetToneFreq(pattern[0].frequency);
             g_rfTxState = TX_ROGER_PATTERN;
             return;
@@ -453,38 +463,38 @@ static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count)
         *count = sizeof(RogerClassic) / sizeof(RogerClassic[0]);
         return RogerClassic;
     case 3:
-        *count = sizeof(RogerDouble) / sizeof(RogerDouble[0]);
-        return RogerDouble;
+        *count = sizeof(RogerPulse) / sizeof(RogerPulse[0]);
+        return RogerPulse;
     case 4:
-        *count = sizeof(RogerDescend) / sizeof(RogerDescend[0]);
-        return RogerDescend;
+        *count = sizeof(RogerCascade) / sizeof(RogerCascade[0]);
+        return RogerCascade;
     case 5:
-        *count = sizeof(RogerAscend) / sizeof(RogerAscend[0]);
-        return RogerAscend;
+        *count = sizeof(RogerLift) / sizeof(RogerLift[0]);
+        return RogerLift;
     case 6:
-        *count = sizeof(RogerTwoTone) / sizeof(RogerTwoTone[0]);
-        return RogerTwoTone;
+        *count = sizeof(RogerAlternating) / sizeof(RogerAlternating[0]);
+        return RogerAlternating;
     case 7:
-        *count = sizeof(RogerTriple) / sizeof(RogerTriple[0]);
-        return RogerTriple;
+        *count = sizeof(RogerTrident) / sizeof(RogerTrident[0]);
+        return RogerTrident;
     case 8:
         *count = sizeof(RogerRadio) / sizeof(RogerRadio[0]);
         return RogerRadio;
     case 9:
-        *count = sizeof(RogerEcho) / sizeof(RogerEcho[0]);
-        return RogerEcho;
+        *count = sizeof(RogerReturn) / sizeof(RogerReturn[0]);
+        return RogerReturn;
     case 10:
-        *count = sizeof(RogerChirp) / sizeof(RogerChirp[0]);
-        return RogerChirp;
+        *count = sizeof(RogerGlide) / sizeof(RogerGlide[0]);
+        return RogerGlide;
     case 11:
         *count = sizeof(RogerReverseChirp) / sizeof(RogerReverseChirp[0]);
         return RogerReverseChirp;
     case 12:
-        *count = sizeof(RogerRadioExtended) / sizeof(RogerRadioExtended[0]);
-        return RogerRadioExtended;
+        *count = sizeof(RogerLongtail) / sizeof(RogerLongtail[0]);
+        return RogerLongtail;
     case 13:
-        *count = sizeof(RogerSignature) / sizeof(RogerSignature[0]);
-        return RogerSignature;
+        *count = sizeof(RogerTag) / sizeof(RogerTag[0]);
+        return RogerTag;
     default:
         *count = 0;
         return NULL;

@@ -206,17 +206,17 @@ const String *TxEndToneEnStr[] =
         "OFF",
         "STANDARD",
         "CLASSIC",
-        "DOUBLE",
-        "DESCEND",
-        "ASCEND",
-        "2-TONE",
-        "TRIPLE",
+        "PULSE",
+        "CASCADE",
+        "LIFT",
+        "ALTERNATING",
+        "TRIDENT",
         "M-RADIO",
-        "ECHO",
-        "CHIRP",
+        "RETURN",
+        "GLIDE",
         "REVERSE CHIRP",
-        "ROGER",
-        "SIGNATURE"};
+        "LONGTAIL",
+        "TAG"};
 
 const String *ReflexEnStr[] =
     {
