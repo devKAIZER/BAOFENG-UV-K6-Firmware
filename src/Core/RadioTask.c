@@ -413,6 +413,8 @@ extern void RF_TxEnd(void)
 
 extern void RF_TxRoger(void)
 {
+    Rfic_MicIn_Disable();
+
     if (g_radioInform.txOffTone == 1)
     {
         if (alarmDat.alarmStates)
@@ -604,6 +606,7 @@ void TotTimeWarning(void)
 
     if (g_sysRunPara.rfTxFlag.totTime == 0)
     { // 
+        Rfic_MicIn_Disable();
         if (g_sysRunPara.dtmfToneFlag == 1)
         { // 
             Rfic_SetDtmfFreq(0, 0);
@@ -659,6 +662,7 @@ extern void RF_TxTask(void)
         {
             return;
         }
+        Rfic_MicIn_Disable();
         // DtmfRstMatchTimer(0);
 
         if (g_CurrentVfo->pttIdMode & BIT1)

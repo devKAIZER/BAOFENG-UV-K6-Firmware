@@ -1093,6 +1093,7 @@ void Rfic_ConfigTxMode(void)
     Rfic_WriteWord(0x7d, temp);
     Rfic_SetScramble(g_CurrentVfo->scarmble,g_CurrentVfo->tx->frequency);
     Rfic_RxTxOnOffSetup(RFIC_TXON);
+    Rfic_MicIn_Enable();
     Rfic_SetPA(Rfic_GetTxPAPara());
     RF_PowerSet(g_ChannelVfoInfo.BandFlag,PWR_TXON);
     LedTxSwitch(LED_ON);
