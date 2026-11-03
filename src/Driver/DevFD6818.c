@@ -39,6 +39,18 @@
 /*                                                              */
 
 static  U16  UINT_BUFF;
+static  U16  sqlRssiEma;
+static  U8   sqlRssiValid;
+static  U8   sqlOpenThreshold;
+static  U8   sqlCloseThreshold;
+static  U8   sqlOpen;
+
+static void ResetSqlFilter(void)
+{
+    sqlRssiEma = 0;
+    sqlRssiValid = 0;
+    sqlOpen = 0;
+}
 
 static  U16  PREDCS_CODE;            // DCS [000-777]
 static  U32  DCS_DATA;               //  
@@ -694,6 +706,7 @@ void RF_SetAfResponse(U8 tx, U8 f3k, U8 db) //or3kor 300hz-1~+4dB
 
 void Rfic_Sleep(void) 
 {
+    ResetSqlFilter();
     Rfic_WriteWord(0x30,0x0000);
     Rfic_WriteWord(0x37,REG_37); //current~=200uA
 }
@@ -863,6 +876,11 @@ void  Rfic_BandInitial(U32 freq)
 ***********************************************************************/
 void Rfic_RxTxOnOffSetup(U8  ON_FLAG)
 {
+    if(ON_FLAG == RFIC_IDLE || ON_FLAG == RFIC_RXON || ON_FLAG == RFIC_TXON)
+    {
+        ResetSqlFilter();
+    }
+
     if(g_CurrentVfo->wideNarrow == BAND_WIDE && (ON_FLAG == RFIC_RXON || ON_FLAG == RFIC_TXON))
     {
         Rfic_WriteWord(0x30, 0x0200);
@@ -994,6 +1012,14 @@ void Rfic_SQLSetup()
             i = UINT_BUFF - 3;
         }
     }
+    sqlOpenThreshold = UINT_BUFF;
+    sqlCloseThreshold = i;
+    if(sqlCloseThreshold >= sqlOpenThreshold)
+    {
+        sqlCloseThreshold = sqlOpenThreshold == 0 ? 0 : sqlOpenThreshold - 1;
+    }
+    i = sqlCloseThreshold;
+    ResetSqlFilter();
     UINT_BUFF = (UINT_BUFF << 8) | i;
     Rfic_WriteWord(0X78, UINT_BUFF);
 }
@@ -1081,6 +1107,7 @@ void Rfic_ConfigTxMode(void)
 {
     U16 temp,gain;
 
+    ResetSqlFilter();
     RF_PowerSet(g_ChannelVfoInfo.BandFlag,PWR_OFF);
     Rfic_SwitchFM_AM(ModeFM);
     Rfic_WriteWord(0x37, REG_37 | 0x0F);
@@ -1449,18 +1476,45 @@ void Rfic_TxSingleTone_Off(void)
 
 extern Boolean Rfic_GetSQLinkState(void)
 {
+    U16 rssi;
+
     //0
     if(g_radioInform.sqlLevel == 0)
     {
         return TRUE;
     }
 
-    if( RFFLAG_SQ )
+    rssi = Rfic_GetRssiVal();
+    if(rssi == 0)
     {
-        return TRUE;
+        sqlRssiValid = 0;
+        sqlOpen = 0;
+        return FALSE;
     }
 
-    return FALSE;
+    if(sqlRssiValid == 0)
+    {
+        sqlRssiEma = rssi;
+        sqlRssiValid = 1;
+    }
+    else
+    {
+        sqlRssiEma = (U16)(((U32)sqlRssiEma * 3U + rssi) / 4U);
+    }
+
+    if(sqlOpen == 0)
+    {
+        if(sqlRssiEma >= sqlOpenThreshold)
+        {
+            sqlOpen = 1;
+        }
+    }
+    else if(sqlRssiEma < sqlCloseThreshold)
+    {
+        sqlOpen = 0;
+    }
+
+    return sqlOpen;
 }
 
 void Rfic_FreqScan_Enable(void)
