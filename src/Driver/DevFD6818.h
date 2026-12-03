@@ -105,6 +105,7 @@ extern void  Rfic_SetAfout(U8  state);
 extern void  Rfic_SetPA(U16 dat);
 
 extern U16 Rfic_GetRssiVal(void);
+extern U16 Rfic_GetSqlRssiVal(void);
 extern U8  Rfic_GetNoiseVal(void);
 extern U16 Rfic_GetTail(void);
 

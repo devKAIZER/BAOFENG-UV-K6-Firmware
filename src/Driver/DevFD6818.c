@@ -939,6 +939,16 @@ U16 Rfic_GetRssiVal(void)
     return temp;
 }
 
+U16 Rfic_GetSqlRssiVal(void)
+{
+    if(g_radioInform.sqlLevel == 0 || sqlRssiValid == 0)
+    {
+        return Rfic_GetRssiVal();
+    }
+
+    return sqlRssiEma;
+}
+
 U8  Rfic_GetNoiseVal(void)
 {
     U16 temp;

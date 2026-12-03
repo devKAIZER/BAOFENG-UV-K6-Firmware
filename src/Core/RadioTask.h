@@ -1,6 +1,8 @@
 #ifndef __RADIOTASK_H
 #define __RADIOTASK_H
 
+#define SIGNAL_DBM_INVALID       ((S16)32767)
+
 extern void RfOff(void);
 extern void RxReset(void);
 extern void CalculateSqlLevel(void);

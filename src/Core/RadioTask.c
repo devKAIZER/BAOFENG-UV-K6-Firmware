@@ -1,7 +1,10 @@
 #include "includes.h"
 
+#define RSSI_DBM_S1_REFERENCE (-121)
+#define RSSI_DBM_S9_REFERENCE (-73)
+
 static U8 periodSqlLevel = 0xff;
-static S16 periodSqlDbm = 32767;
+static S16 periodSqlDbm = SIGNAL_DBM_INVALID;
 static U8 periodSqlChannel = 0xff;
 static U8 sqCnt = 0;
 static U8 rogerToneStage = 0;
@@ -730,7 +733,7 @@ static U8 RadioSignalLevel(U16 rssi, U8 band)
 
     low = RssiLevel[band][3];
     high = RssiLevel[band][0];
-    if (rssi < low)
+    if (high <= low || rssi < low)
     {
         return 0;
     }
@@ -746,27 +749,35 @@ static S16 RadioSignalDbm(U16 rssi, U8 band)
 {
     U16 low;
     U16 high;
-    S16 dbm;
+    U32 span;
+    U32 delta;
 
     if (band >= 5 || rssi == 0)
     {
-        return 32767;
+        return SIGNAL_DBM_INVALID;
     }
 
     low = RssiLevel[band][3];
     high = RssiLevel[band][0];
-    if (rssi <= low)
+    if (high <= low)
     {
-        return -121;
+        return SIGNAL_DBM_INVALID;
     }
-    if (rssi >= high)
+    if (rssi < low)
     {
-        return -73;
+        return RSSI_DBM_S1_REFERENCE;
+    }
+    if (rssi > high)
+    {
+        return RSSI_DBM_S9_REFERENCE;
     }
 
-    dbm = -121;
-    dbm += (S16)(((U32)(rssi - low) * 48U) / (U32)(high - low));
-    return dbm;
+    /* This S1-to-S9 reference mapping is an estimate, not handset calibration. */
+    span = (U32)high - low;
+    delta = ((U32)rssi - low) *
+            (U32)(RSSI_DBM_S9_REFERENCE - RSSI_DBM_S1_REFERENCE);
+    return (S16)(RSSI_DBM_S1_REFERENCE +
+                 (S16)((delta + span / 2U) / span));
 }
 
 static void ResetDisplayedSignalLevel(void)
@@ -785,13 +796,13 @@ static void ResetDisplayedSignalLevel(void)
         DisplaySingleWatchSignal(0);
     }
     periodSqlLevel = 0xff;
-    periodSqlDbm = 32767;
+    periodSqlDbm = SIGNAL_DBM_INVALID;
 }
 
 extern void ResetSqlLevel(void)
 {
     periodSqlLevel = 0xff;
-    periodSqlDbm = 32767;
+    periodSqlDbm = SIGNAL_DBM_INVALID;
     periodSqlChannel = 0xff;
 }
 
@@ -819,7 +830,7 @@ extern void CalculateSqlLevel(void)
                                                    g_ChannelVfoInfo.switchAB;
     GetHardWorkBand(g_ChannelVfoInfo.chVfoInfo[receiverChannel].rx->frequency / 10000);
     receiverBand = g_ChannelVfoInfo.BandFlag;
-    rssi = Rfic_GetRssiVal();
+    rssi = Rfic_GetSqlRssiVal();
 
     if (g_radioInform.dualRxFlag == 0)
     {
@@ -827,8 +838,7 @@ extern void CalculateSqlLevel(void)
         S16 dbm = RadioSignalDbm(rssi, receiverBand);
         periodSqlChannel = 0xfe;
 
-        if (rssi != 0 &&
-            (periodSqlLevel != signalLevel || periodSqlDbm != dbm))
+        if (periodSqlLevel != signalLevel || periodSqlDbm != dbm)
         {
             DisplaySingleWatchSignalDbm(signalLevel, dbm);
             periodSqlLevel = signalLevel;
@@ -848,8 +858,7 @@ extern void CalculateSqlLevel(void)
         signalLevel = RadioSignalLevel(rssi, receiverBand);
         {
             S16 dbm = RadioSignalDbm(rssi, receiverBand);
-            if (rssi != 0 &&
-                (periodSqlLevel != signalLevel || periodSqlDbm != dbm))
+            if (periodSqlLevel != signalLevel || periodSqlDbm != dbm)
             {
                 DisplayDualWatchSignalDbm(signalLevel, dbm);
                 periodSqlLevel = signalLevel;

@@ -15,8 +15,8 @@ KZR Firmware includes several improvements and fixes to the original firmware, i
 * **S Meter + dBm Meter**
 
   * Added an S Meter for receive signal strength in both Single Watch and Dual Watch layouts.
-  * Added a dBm indicator to display received signal strength in both Single Watch and Dual Watch layouts.
-  * Calibrated and smoothed S Meter readings for more accurate, stable, and consistent signal strength indication.
+  * Displays an approximate dBm estimate between the existing per-band S1/S9 RSSI thresholds, using the conventional -121/-73 dBm references. It is not calibrated to the handset.
+  * Displays numeric endpoint estimates (-121 to -73) outside that range; the dBm field is blank before reception and `---` for invalid RSSI during reception.
 
 * **Roger Beep Audio Control**
 
@@ -28,7 +28,7 @@ KZR Firmware includes several improvements and fixes to the original firmware, i
 
   * Added RSSI exponential moving-average filtering to reduce display and squelch fluctuations.
   * Added stateful squelch opening and closing thresholds to prevent rapid toggling near the squelch boundary.
-  * Preserved raw RSSI values for signal-meter and calibrated signal-level displays.
+  * The meter uses the squelch-filtered RSSI when squelch is enabled, and raw RSSI when squelch is disabled.
   * Reset filtering state across receiver, transmitter, and radio-mode transitions.
 
 * **Spectrum Analyzer**

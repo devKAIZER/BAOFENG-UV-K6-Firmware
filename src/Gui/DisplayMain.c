@@ -1,5 +1,7 @@
 #include "includes.h"
 
+#define DISPLAY_DBM_NOT_RECEIVING ((S16)32766)
+
 const U8 *SignalLevelStr[] = 
 {
     iconSingalEmpty,iconSingal1,iconSingal2,iconSingal3,iconSingalFull
@@ -525,9 +527,13 @@ static void DisplaySingleWatchMeterDbm(U8 level, U8 tx, U8 update, S16 dbm)
     }
 
     SC5260_ClearArea(DW_METER_Y, 22, 76, 8, 0);
-    SC5260_ClearArea(DW_METER_Y, 100, 28, 8, 0);
+    SC5260_ClearArea(DW_METER_Y, 98, 30, 8, 0);
     LCD_DisplayNumber(DW_METER_Y, 22, (U8 *)label, LCD_DIS_NORMAL);
-    if (dbm == 32767)
+    if (dbm == DISPLAY_DBM_NOT_RECEIVING)
+    {
+        dbmLabel[0] = '\0';
+    }
+    else if (dbm == SIGNAL_DBM_INVALID)
     {
         memcpy(dbmLabel, "---", 4);
     }
@@ -535,7 +541,7 @@ static void DisplaySingleWatchMeterDbm(U8 level, U8 tx, U8 update, S16 dbm)
     {
         snprintf(dbmLabel, sizeof(dbmLabel), "%d", dbm);
     }
-    LCD_DisplayNumber(DW_METER_Y, 100, (U8 *)dbmLabel, LCD_DIS_NORMAL);
+    LCD_DisplayNumber(DW_METER_Y, 98, (U8 *)dbmLabel, LCD_DIS_NORMAL);
 
     for (i = 0; i < 10; i++)
     {
@@ -558,7 +564,7 @@ static void DisplaySingleWatchMeterDbm(U8 level, U8 tx, U8 update, S16 dbm)
 
 static void DisplaySingleWatchMeter(U8 level, U8 tx, U8 update)
 {
-    DisplaySingleWatchMeterDbm(level, tx, update, 32767);
+    DisplaySingleWatchMeterDbm(level, tx, update, DISPLAY_DBM_NOT_RECEIVING);
 }
 
 static U8 CopySingleWatchName(const U8 *source, String *dest)
