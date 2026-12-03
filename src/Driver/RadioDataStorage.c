@@ -51,11 +51,11 @@ extern void Flash_SaveChannelData(U16 channelNum,U8 * chData,U8 * chName)
     U32 addr;
     U8  channelBuf[32] = {0x00};
 
-    addr = g_ChannelVfoInfo.currentChannelNum*CHAN_SIZE+CHAN_ADDR;
+    addr = channelNum*CHAN_SIZE+CHAN_ADDR;
     SpiFlash_ReadBytes(addr,channelBuf, CHAN_SIZE);
 
     //
-    if(memcmp(channelBuf,chData,sizeof(STR_CHANNEL)) != 0 || memcmp(chName,&chData[NAME_ADDR_SHIFT],NAME_SIZE) != 0)
+    if(memcmp(channelBuf,chData,sizeof(STR_CHANNEL)) != 0 || memcmp(chName,&channelBuf[NAME_ADDR_SHIFT],NAME_SIZE) != 0)
     {
         Flash_ModifyChannelData(channelNum,chData,chName);
     }
@@ -298,6 +298,7 @@ extern void Flash_SaveSystemRunData(void)
     U32 logicAddr;
     U16 checkSum;
     U8  buf[16]={0x00};
+    U8  currentBuf[16];
 
     addrOffset = Flash_GetLogicAddrShift(SYSTEMRAN_ADDR,32);
 
@@ -307,6 +308,18 @@ extern void Flash_SaveSystemRunData(void)
     //CRC
     checkSum = CRC_ValidationCalc(buf,14);
     memcpy(buf+14,(U8  *)&checkSum,2);
+
+    if(addrOffset < 254)
+    {
+        logicAddr = (addrOffset * 16) + SYSTEMRAN_ADDR + 32;
+        SpiFlash_ReadBytes(logicAddr, currentBuf, 16);
+        memcpy((U8  *)&checkSum, &currentBuf[14], 2);
+        if(checkSum == CRC_ValidationCalc(currentBuf,14) &&
+            memcmp(currentBuf,buf,4) == 0)
+        {
+            return;
+        }
+    }
 
     if(addrOffset < 253)
     {

@@ -938,6 +938,7 @@ extern void ChannleVfoDataInit(U8 flagAB,U8 readFlag)
     {
         if(readFlag)
         {
+            Flash_ReadVfoData(flagAB);
             SpiFlash_ReadBytes(chNum*CHAN_SIZE , (U8 *)&g_ChannelVfoInfo.channelInfo[flagAB], sizeof(STR_CHANNEL));
             SpiFlash_ReadBytes(chNum*CHAN_SIZE + NAME_ADDR_SHIFT,g_ChannelVfoInfo.chVfoInfo[flagAB].channelName,NAME_SIZE);
         }
@@ -1007,9 +1008,9 @@ extern void ChannleVfoDataInit(U8 flagAB,U8 readFlag)
         g_ChannelVfoInfo.chVfoInfo[flagAB].spMute = g_ChannelVfoInfo.vfoInfo[flagAB].spMute&0x03;
         g_ChannelVfoInfo.chVfoInfo[flagAB].busyLock = g_radioInform.txBusyLock;
         g_ChannelVfoInfo.chVfoInfo[flagAB].dtmfgroup = g_ChannelVfoInfo.vfoInfo[flagAB].dtmfgroup&0x1f;
-        g_ChannelVfoInfo.chVfoInfo[flagAB].freqStep = g_ChannelVfoInfo.vfoInfo[flagAB].STEP;
         g_ChannelVfoInfo.chVfoInfo[flagAB].pttIdMode = g_radioInform.pttIdMode;
     }
+    g_ChannelVfoInfo.chVfoInfo[flagAB].freqStep = g_ChannelVfoInfo.vfoInfo[flagAB].STEP;
     g_ChannelVfoInfo.chVfoInfo[flagAB].rx = &g_ChannelVfoInfo.chVfoInfo[flagAB].freqRx;
     g_ChannelVfoInfo.chVfoInfo[flagAB].tx = &g_ChannelVfoInfo.chVfoInfo[flagAB].freqTx;
 }

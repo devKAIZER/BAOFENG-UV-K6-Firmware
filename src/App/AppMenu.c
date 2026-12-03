@@ -1274,6 +1274,7 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
     case S_STEP:
         g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep = g_menuInfo.selectedItem;
         g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].STEP = g_menuInfo.selectedItem;
+        Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
         break;
     case S_TAIL:
         g_radioInform.tailSwitch = g_menuInfo.selectedItem;
