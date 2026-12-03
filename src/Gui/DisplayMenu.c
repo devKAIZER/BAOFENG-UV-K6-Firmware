@@ -64,6 +64,10 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "STOP WATCH"},
         {vo_Null, "VERSION"},
         {vo_Null, "Spectrum Analyzer"},
+        {vo_Null, "200M TX"},
+        {vo_Null, "350M TX"},
+        {vo_Null, "UHF TX"},
+        {vo_Null, "VHF TX"},
 };
 
 const STR_MENU_ITEM MenuFmList[] =
@@ -97,6 +101,14 @@ const String *OnOffEnStr[] =
     {
         "OFF",
         "ON"};
+
+const String *VfoBandEnStr[] =
+    {
+        "200",
+        "350",
+        "UHF",
+        "VHF",
+        "Airband"};
 
 const String *OnSelEnStr[] =
     {
@@ -284,7 +296,9 @@ extern void Menu_GetSubItemString(U8 menuIndex)
         case S_RXCTS:
         case S_TXCTS:
         case S_OFFSE:
+            break;
         case S_VFOSCAN:
+            sprintf(disBuf, "%s", VfoBandEnStr[g_menuInfo.selectedItem]);
             break;
         case S_SPECTRUM:
             sprintf(disBuf, "%s", "OPEN");
@@ -493,6 +507,10 @@ extern void Menu_GetSubItemString(U8 menuIndex)
         case S_BUSYLOCK:
         case S_TAIL:
         case S_FMINT:
+        case S_TXBAND200:
+        case S_TXBAND350:
+        case S_TXBANDUHF:
+        case S_TXBANDVHF:
             sprintf(disBuf, "%s", OnOffEnStr[g_menuInfo.selectedItem]);
             break;
         case S_WATCH:
@@ -589,41 +607,6 @@ void DisplayInputChFreq(U32 selItem)
         }
     }
 }
-void DisplayInputVfoScan(U32 selItem)
-{
-    U8 i, j;
-    String buf[10] = {0};
-
-    selItem = g_menuInfo.inputVal;
-    if (g_menuInfo.isSubMenu == 0)
-    {
-        sprintf(disBuf, "%03lu-%03lu", (unsigned long)(selItem / 1000U), (unsigned long)(selItem % 1000U));
-    }
-    else
-    {
-        if (g_menuInfo.inputVal)
-        {
-            sprintf(disBuf, "%03lu-%03lu", (unsigned long)(selItem / 1000U), (unsigned long)(selItem % 1000U));
-        }
-        else
-        {
-            memset(buf, '-', 7);
-
-            j = 0;
-            for (i = 0; i < g_inputbuf.len; i++)
-            {
-                if (i == 3)
-                {
-                    j++;
-                }
-                buf[j++] = g_inputbuf.buf[i];
-            }
-            buf[7] = 0;
-            strncpy(disBuf, buf, 16);
-        }
-    }
-}
-
 static U8 CheckCtcssInList(U16 ctcssDat)
 {
     U8 i;
@@ -818,14 +801,6 @@ extern void Menu_Display(void)
         DisplayInputChFreq(g_menuInfo.inputVal);
 
         break;
-    case MENU_ONE_VFOSCAN: // ƵɨΧ
-        if (g_menuInfo.isSubMenu == 0)
-        {
-            g_menuInfo.inputVal = g_menuInfo.selectedItem;
-        }
-        DisplayInputVfoScan(g_menuInfo.inputVal);
-        break;
-
     case MENU_ONE_CTCSS: // ģƵѡ
         ShowCtcssList();
         break;

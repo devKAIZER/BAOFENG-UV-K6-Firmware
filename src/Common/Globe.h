@@ -7,6 +7,16 @@
 #define FREQ_BAND_350M          3
 #define FREQ_BAND_AM            4        //AM    
 
+enum
+{
+    VFO_BAND_200 = 0,
+    VFO_BAND_350,
+    VFO_BAND_UHF,
+    VFO_BAND_VHF,
+    VFO_BAND_AIRBAND,
+    VFO_BAND_COUNT
+};
+
 extern STR_RADIOINFORM g_radioInform;
 extern STR_FMINFOS g_FMInform;
 extern STR_SYSTEM  g_sysRunPara;

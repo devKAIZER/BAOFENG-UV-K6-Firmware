@@ -16,8 +16,7 @@ enum
     MENU_ONE_DECODE,
     MENU_ONE_QRCODE,
     MENU_CH_FREQ,
-    MENU_ONE_EXIT,
-    MENU_ONE_VFOSCAN
+    MENU_ONE_EXIT
 };
 
 typedef struct

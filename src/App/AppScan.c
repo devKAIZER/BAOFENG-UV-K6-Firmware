@@ -2,55 +2,6 @@
 
 STR_SCAN g_scanInfo;
 
-extern U8 CheckInputScanRange(U16 freqL, U16 freqH)
-{
-    if (freqL >= freqH)
-    {
-        return FERROR;
-    }
-
-    if ((freqL >= 1080) && (freqL < 1360))
-    {
-        if (freqH <= 1360)
-        {
-            return OK;
-        }
-    }
-
-    if ((freqL >= bandRang.bandFreq.vhf2L) && (freqL < bandRang.bandFreq.vhf2H))
-    {
-        if (freqH <= bandRang.bandFreq.vhf2H)
-        {
-            return OK;
-        }
-    }
-
-    if ((freqL >= bandRang.bandFreq.B350ML) && (freqL < bandRang.bandFreq.B350MH))
-    {
-        if (freqH <= bandRang.bandFreq.B350MH)
-        {
-            return OK;
-        }
-    }
-
-    if ((freqL >= bandRang.bandFreq.vhfL) && (freqL < bandRang.bandFreq.vhfH))
-    {
-        if (freqH <= bandRang.bandFreq.vhfH)
-        {
-            return OK;
-        }
-    }
-
-    if ((freqL >= bandRang.bandFreq.uhfL) && (freqL < bandRang.bandFreq.uhfH))
-    {
-        if (freqH <= bandRang.bandFreq.uhfH)
-        {
-            return OK;
-        }
-    }
-    return FERROR;
-}
-
 void ScanNextChannel(void)
 {
     if (g_scanInfo.scanTime)
@@ -106,15 +57,6 @@ extern void ScanStart(void)
             return;
         }
     }
-    else
-    { // 
-        if (g_radioInform.vfoScanRangeL == g_radioInform.vfoScanRangeH || CheckInputScanRange(g_radioInform.vfoScanRangeL * 10, g_radioInform.vfoScanRangeH * 10) == FERROR)
-        { // 
-            BeepOut(BEEP_ERROR);
-            return;
-        }
-    }
-
     ResetInputBuf();
     g_sysRunPara.sysRunMode = MODE_SCAN;
     g_scanInfo.state = SCANNING;

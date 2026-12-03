@@ -163,6 +163,36 @@ Boolean CheckFreqInTxFreqRange(U32 freq)
 
     tempFreq = freq / 10000;
 
+    if ((tempFreq >= 1080UL) && (tempFreq < 1360UL))
+    {
+        return FALSE;
+    }
+
+    if ((tempFreq >= bandRang.bandFreq.vhfL) &&
+        (tempFreq < bandRang.bandFreq.vhfH) &&
+        (g_radioInform.txBandVhfEnable == 0))
+    {
+        return FALSE;
+    }
+    if ((tempFreq >= bandRang.bandFreq.vhf2L) &&
+        (tempFreq < bandRang.bandFreq.vhf2H) &&
+        (g_radioInform.txBand200Enable == 0))
+    {
+        return FALSE;
+    }
+    if ((tempFreq >= bandRang.bandFreq.B350ML) &&
+        (tempFreq < bandRang.bandFreq.B350MH) &&
+        (g_radioInform.txBand350Enable == 0))
+    {
+        return FALSE;
+    }
+    if ((tempFreq >= bandRang.bandFreq.uhfL) &&
+        (tempFreq < bandRang.bandFreq.uhfH) &&
+        (g_radioInform.txBandUhfEnable == 0))
+    {
+        return FALSE;
+    }
+
     // 
     GetHardWorkBand(tempFreq);
 
@@ -206,6 +236,34 @@ Boolean CheckFreqInTxFreqRange(U32 freq)
     return FALSE;
 }
 
+Boolean Radio_IsTxAuthorized(U32 freq)
+{
+    U8 band;
+
+    if (g_radioInform.txForbid ||
+        (g_CurrentVfo->busyLock && (g_sysRunPara.rfRxFlag.rxReceiveOn == ON)) ||
+        (CheckBatteryCanTx() != TRUE) ||
+        (CheckFreqInTxFreqRange(freq) != TRUE))
+    {
+        return FALSE;
+    }
+
+    band = g_ChannelVfoInfo.BandFlag;
+    if (band >= FREQ_BAND_AM)
+    {
+        return FALSE;
+    }
+
+    /* The 350 MHz menu toggle is its gate; the legacy txEnable[3] is not loaded. */
+    if ((band != FREQ_BAND_350M) &&
+        (g_sysRunPara.rfTxFlag.txEnable[band] != 1))
+    {
+        return FALSE;
+    }
+
+    return TRUE;
+}
+
 void WaitPttRelease(void)
 {
     Rfic_RxTxOnOffSetup(RFIC_RXON);
@@ -241,7 +299,7 @@ void WaitPttRelease(void)
 
 extern void Radio_EnterTxMode(void)
 {
-    U8 beepFlag = 0, txFlag;
+    U8 beepFlag = 0;
 
     ClearDisANIFlag();
     GetDtmfEditCode();
@@ -265,13 +323,7 @@ extern void Radio_EnterTxMode(void)
 
     DualStandbyWorkOFF();
 
-    txFlag = CheckFreqInTxFreqRange(g_CurrentVfo->freqTx.frequency);
-
-    if ((g_CurrentVfo->busyLock && g_sysRunPara.rfRxFlag.rxReceiveOn == ON) || g_radioInform.txForbid)
-    { // 
-        beepFlag = 1;
-    }
-    else if (CheckBatteryCanTx() == TRUE && txFlag == TRUE && g_sysRunPara.rfTxFlag.txEnable[g_ChannelVfoInfo.BandFlag] == 1)
+    if (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) == TRUE)
     {
         g_rfState = RF_TX;
         g_rfTxState = TX_READY;
@@ -306,78 +358,69 @@ extern void RxReset(void)
 
 extern void Radio_SwitchBand(void)
 {
+    U32 freqBand;
+    U8 nextBand;
+
     if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
     {
         return;
     }
 
-    U32 freq;
-    U32 freqBand;
-    U32 newFreq;
-
-    freq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency;
-
-    freqBand = freq / 10000;
+    freqBand = g_CurrentVfo->freqRx.frequency / 10000UL;
 
     if (freqBand >= bandRang.bandFreq.vhfL && freqBand < bandRang.bandFreq.vhfH)
     {
-        newFreq = bandRang.bandFreq.freqV2L;
+        nextBand = VFO_BAND_200;
     }
-
     else if (freqBand >= bandRang.bandFreq.vhf2L &&
              freqBand < bandRang.bandFreq.vhf2H)
     {
-        newFreq = bandRang.bandFreq.freq350ML;
+        nextBand = VFO_BAND_350;
     }
-
     else if (freqBand >= bandRang.bandFreq.B350ML &&
              freqBand < bandRang.bandFreq.B350MH)
     {
-        newFreq = bandRang.bandFreq.freqUL;
+        nextBand = VFO_BAND_UHF;
     }
     else if (freqBand >= bandRang.bandFreq.uhfL &&
              freqBand < bandRang.bandFreq.uhfH)
     {
-        newFreq = bandRang.bandFreq.freqVL;
+        nextBand = VFO_BAND_VHF;
     }
     else
     {
         return;
     }
 
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB]
-        .freqRx.frequency = newFreq;
-
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqDir == 1)
+    if (Radio_SetVfoScanBand(nextBand) == FALSE)
     {
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB]
-            .freqTx.frequency =
-            newFreq +
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB]
-                .freqOffset;
-    }
-    else if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqDir == 2)
-    {
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB]
-            .freqTx.frequency =
-            newFreq -
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB]
-                .freqOffset;
-    }
-    else
-    {
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB]
-            .freqTx.frequency = newFreq;
+        return;
     }
 
-    VfoFrequency2Buf(
-        newFreq,
-        g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].freq,
-        8);
+    Radio_ReverseOff();
+    switch (nextBand)
+    {
+    case VFO_BAND_200:
+        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freqV2L;
+        break;
+    case VFO_BAND_350:
+        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freq350ML;
+        break;
+    case VFO_BAND_UHF:
+        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freqUL;
+        break;
+    case VFO_BAND_VHF:
+        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freqVL;
+        break;
+    default:
+        return;
+    }
 
-    GetHardWorkBand(newFreq / 10000);
-
+    Radio_UpdateVfoBandFlag();
+    CalculateVfoTxFreq();
+    VfoFreqSave();
     RxReset();
+    Flash_SaveRadioImfosData();
 
     DisplayRadioHome();
 

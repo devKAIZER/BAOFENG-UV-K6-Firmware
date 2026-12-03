@@ -4,6 +4,186 @@ const U16 stepList[9] = {250,500,625,1000,1250,2000,2500,5000,10000};
 //
 const U8 MOD_LIST[10] = {0,25,50,75,100,0,25,50,75,25};
 
+#define BAND_CONTROL_VERSION 0xA7
+#define AIRBAND_MIN_FREQ     10800000UL
+#define AIRBAND_MAX_FREQ     13600000UL
+
+static Boolean Radio_GetVfoBandLimits(U8 band, U32 *minFreq, U32 *maxFreq)
+{
+    switch (band)
+    {
+    case VFO_BAND_200:
+        *minFreq = bandRang.bandFreq.freqV2L;
+        *maxFreq = bandRang.bandFreq.freqV2H;
+        break;
+    case VFO_BAND_350:
+        *minFreq = bandRang.bandFreq.freq350ML;
+        *maxFreq = bandRang.bandFreq.freq350MH;
+        break;
+    case VFO_BAND_UHF:
+        *minFreq = bandRang.bandFreq.freqUL;
+        *maxFreq = bandRang.bandFreq.freqUH;
+        break;
+    case VFO_BAND_VHF:
+        *minFreq = bandRang.bandFreq.freqVL;
+        *maxFreq = bandRang.bandFreq.freqVH;
+        break;
+    case VFO_BAND_AIRBAND:
+        if (g_rfMoudel.amRxEn == 0)
+        {
+            return FALSE;
+        }
+        *minFreq = AIRBAND_MIN_FREQ;
+        *maxFreq = AIRBAND_MAX_FREQ;
+        break;
+    default:
+        return FALSE;
+    }
+
+    return (*minFreq < *maxFreq);
+}
+
+static U8 Radio_GetVfoBandForFrequency(U32 freq);
+
+static Boolean Radio_GetVfoTuneLimits(Boolean isScan, U32 *minFreq, U32 *maxFreq)
+{
+    U8 band;
+
+    if (isScan)
+    {
+        band = g_radioInform.vfoScanBand;
+    }
+    else
+    {
+        band = Radio_GetVfoBandForFrequency(g_CurrentVfo->freqRx.frequency);
+    }
+
+    return Radio_GetVfoBandLimits(band, minFreq, maxFreq);
+}
+
+static U8 Radio_GetVfoBandForFrequency(U32 freq)
+{
+    U32 tempFreq = freq / 10000UL;
+
+    if ((tempFreq >= 1080UL) && (tempFreq < 1360UL) && (g_rfMoudel.amRxEn != 0))
+    {
+        return VFO_BAND_AIRBAND;
+    }
+    if ((tempFreq >= bandRang.bandFreq.vhf2L) && (tempFreq < bandRang.bandFreq.vhf2H))
+    {
+        return VFO_BAND_200;
+    }
+    if ((tempFreq >= bandRang.bandFreq.B350ML) && (tempFreq < bandRang.bandFreq.B350MH))
+    {
+        return VFO_BAND_350;
+    }
+    if ((tempFreq >= bandRang.bandFreq.uhfL) && (tempFreq < bandRang.bandFreq.uhfH))
+    {
+        return VFO_BAND_UHF;
+    }
+
+    return VFO_BAND_VHF;
+}
+
+void Radio_UpdateVfoBandFlag(void)
+{
+    U8 band;
+
+    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode != VFO_MODE)
+    {
+        return;
+    }
+
+    band = Radio_GetVfoBandForFrequency(g_CurrentVfo->freqRx.frequency);
+    if (band == VFO_BAND_AIRBAND)
+    {
+        g_ChannelVfoInfo.BandFlag = FREQ_BAND_AM;
+    }
+    else if (band == VFO_BAND_200)
+    {
+        g_ChannelVfoInfo.BandFlag = FREQ_BAND_200M;
+    }
+    else if (band == VFO_BAND_350)
+    {
+        g_ChannelVfoInfo.BandFlag = FREQ_BAND_350M;
+    }
+    else if (band == VFO_BAND_UHF)
+    {
+        g_ChannelVfoInfo.BandFlag = FREQ_BAND_UHF;
+    }
+    else
+    {
+        g_ChannelVfoInfo.BandFlag = FREQ_BAND_VHF;
+    }
+}
+
+Boolean Radio_SetVfoScanBand(U8 band)
+{
+    U32 minFreq;
+    U32 maxFreq;
+
+    if (!Radio_GetVfoBandLimits(band, &minFreq, &maxFreq))
+    {
+        return FALSE;
+    }
+
+    g_radioInform.vfoScanBand = band;
+    return TRUE;
+}
+
+static void Radio_InitBandControls(void)
+{
+    U8 changed = 0;
+    U32 minFreq;
+    U32 maxFreq;
+
+    if (g_radioInform.bandControlVersion != BAND_CONTROL_VERSION)
+    {
+        g_radioInform.vfoScanBand = Radio_GetVfoBandForFrequency(g_CurrentVfo->freqRx.frequency);
+        g_radioInform.txBand200Enable = 1;
+        g_radioInform.txBand350Enable = 0;
+        g_radioInform.txBandUhfEnable = 1;
+        g_radioInform.txBandVhfEnable = 1;
+        g_radioInform.bandControlVersion = BAND_CONTROL_VERSION;
+        changed = 1;
+    }
+    else
+    {
+        if (g_radioInform.vfoScanBand >= VFO_BAND_COUNT ||
+            !Radio_GetVfoBandLimits(g_radioInform.vfoScanBand, &minFreq, &maxFreq))
+        {
+            g_radioInform.vfoScanBand = Radio_GetVfoBandForFrequency(g_CurrentVfo->freqRx.frequency);
+            changed = 1;
+        }
+        if (g_radioInform.txBand200Enable > 1)
+        {
+            g_radioInform.txBand200Enable = 0;
+            changed = 1;
+        }
+        if (g_radioInform.txBand350Enable > 1)
+        {
+            g_radioInform.txBand350Enable = 0;
+            changed = 1;
+        }
+        if (g_radioInform.txBandUhfEnable > 1)
+        {
+            g_radioInform.txBandUhfEnable = 0;
+            changed = 1;
+        }
+        if (g_radioInform.txBandVhfEnable > 1)
+        {
+            g_radioInform.txBandVhfEnable = 0;
+            changed = 1;
+        }
+    }
+
+    Radio_UpdateVfoBandFlag();
+    if (changed)
+    {
+        Flash_SaveRadioImfosData();
+    }
+}
+
 extern void RadioConfig_Init(void)
 {
     Flash_ReadSystemRunData();
@@ -424,48 +604,35 @@ extern void VfoFreqSave(void)
 
 extern void VfoFreqUp(U8  isScan)
 {
-    U32 tempFreq;
-    U8  workBand;
-    U32 lastFreq;
+    U32 minFreq;
+    U32 maxFreq;
+    U32 freq;
+    U32 step;
 
-    //
     Radio_ReverseOff();
 
-    lastFreq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency / 10000;
-
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency += stepList[g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep];
-
-    tempFreq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency / 10000;
-
-    if(isScan)
+    if (!Radio_GetVfoTuneLimits(isScan, &minFreq, &maxFreq))
     {
-        if(tempFreq >= (g_radioInform.vfoScanRangeH*10) || tempFreq < g_radioInform.vfoScanRangeL * 10)
-        {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = g_radioInform.vfoScanRangeL * 100000L;
-        }
+        return;
+    }
+
+    freq = g_CurrentVfo->freqRx.frequency;
+    step = stepList[g_CurrentVfo->freqStep];
+    if ((freq < minFreq) || (freq >= maxFreq))
+    {
+        freq = minFreq;
     }
     else
     {
-        if(g_rfMoudel.amRxEn == 1 && lastFreq < 1360)
+        freq += step;
+        if (freq >= maxFreq)
         {
-            if(tempFreq >= 1360)
-            {//AM
-                g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = 10800000;
-            }
-        }
-        else
-        {
-            //
-            workBand = GetCurWorkBand(lastFreq);
-
-            if(tempFreq >= bandRang.bandbuf.freq[workBand*2+1]) 
-            {
-                g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = bandRang.bandbuf.freq32[workBand*2];
-            }
+            freq = minFreq;
         }
     }
+    g_CurrentVfo->freqRx.frequency = freq;
+    Radio_UpdateVfoBandFlag();
 
-    //
     CalculateVfoTxFreq();
 
     VfoFreqSave();
@@ -479,47 +646,35 @@ extern void VfoFreqUp(U8  isScan)
 
 extern void VfoFreqDown(U8  isScan)
 {
-    U32 tempFreq;
-    U32 lastFreq;
-    U8  workBand;
+    U32 minFreq;
+    U32 maxFreq;
+    U32 freq;
+    U32 step;
 
-    //
     Radio_ReverseOff();
 
-    lastFreq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency / 10000;
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency -= stepList[g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep];
-
-    tempFreq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency / 10000;
-
-    if(isScan)
+    if (!Radio_GetVfoTuneLimits(isScan, &minFreq, &maxFreq))
     {
-        if(tempFreq < (g_radioInform.vfoScanRangeL*10) || tempFreq > (g_radioInform.vfoScanRangeH*10))
-        {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = g_radioInform.vfoScanRangeH * 100000L - stepList[g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep];
-        }
+        return;
+    }
+
+    freq = g_CurrentVfo->freqRx.frequency;
+    step = stepList[g_CurrentVfo->freqStep];
+    if ((freq < minFreq) || (freq >= maxFreq))
+    {
+        freq = minFreq;
+    }
+    else if (freq < (minFreq + step))
+    {
+        freq = maxFreq - step;
     }
     else
     {
-        if((g_rfMoudel.amRxEn == 1) && (lastFreq < 1080 && lastFreq >= 1360))
-        {
-            if(tempFreq < 10800000)
-            {//AM
-                g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = 13600000 - stepList[g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep];
-            }
-        }
-        else
-        {
-            //
-            workBand = GetCurWorkBand(lastFreq);
-
-            if(tempFreq < bandRang.bandbuf.freq[workBand*2]) 
-            {
-                g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = bandRang.bandbuf.freq32[workBand*2+1] - bandRang.bandbuf.freq32[workBand*2] + g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency;
-            }
-        }
+        freq -= step;
     }
+    g_CurrentVfo->freqRx.frequency = freq;
+    Radio_UpdateVfoBandFlag();
 
-    //
     CalculateVfoTxFreq();
 
     VfoFreqSave();
@@ -594,6 +749,7 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
         if(CheckFreqInRange(tempFreq))
         {
             g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = tempFreq;
+            Radio_UpdateVfoBandFlag();
             //
             CalculateVfoTxFreq();
 
@@ -633,6 +789,7 @@ extern void Radio_SwitchChannelOrVfo(void)
         g_radioInform.chOrVfoMode.Bit.chVofA = g_ChannelVfoInfo.chVfoInfo[0].chVfoMode;
     }
     ChannleVfoDataInit(g_ChannelVfoInfo.switchAB,1);
+    Radio_UpdateVfoBandFlag();
     DisplayRadioHome();
     RxReset();
     if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
@@ -658,6 +815,7 @@ extern void Radio_SwitchAOrB(void)
         g_ChannelVfoInfo.switchAB = 1;
     }
     g_CurrentVfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+    Radio_UpdateVfoBandFlag();
     DisplayRadioHome();
     DisplayStateBar();
     RxReset();
@@ -861,5 +1019,6 @@ extern void RadioVfoInfo_Init(void)
     ChannleVfoDataInit(0,1);
     ChannleVfoDataInit(1,1);
     g_CurrentVfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+    Radio_InitBandControls();
     DisplayHomePage();
 }

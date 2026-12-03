@@ -149,8 +149,24 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_ChannelVfoInfo.channelNum[g_ChannelVfoInfo.switchAB];
         break;
     case S_VFOSCAN:
-        g_menuInfo.inputMode = MENU_ONE_VFOSCAN;
-        g_menuInfo.selectedItem = g_radioInform.vfoScanRangeH + g_radioInform.vfoScanRangeL * 1000L;
+        g_menuInfo.subMaxItem = VFO_BAND_COUNT;
+        g_menuInfo.selectedItem = g_radioInform.vfoScanBand;
+        break;
+    case S_TXBAND200:
+        g_menuInfo.subMaxItem = 2;
+        g_menuInfo.selectedItem = g_radioInform.txBand200Enable;
+        break;
+    case S_TXBAND350:
+        g_menuInfo.subMaxItem = 2;
+        g_menuInfo.selectedItem = g_radioInform.txBand350Enable;
+        break;
+    case S_TXBANDUHF:
+        g_menuInfo.subMaxItem = 2;
+        g_menuInfo.selectedItem = g_radioInform.txBandUhfEnable;
+        break;
+    case S_TXBANDVHF:
+        g_menuInfo.subMaxItem = 2;
+        g_menuInfo.selectedItem = g_radioInform.txBandVhfEnable;
         break;
     case S_SCREV:
         g_menuInfo.subMaxItem = 3;
@@ -621,37 +637,6 @@ void ChanlFreqTypeIn(U8 input)
     }
 }
 
-void ScanRangeTypeIn(U8 input)
-{
-    U8 temp;
-
-    g_inputbuf.buf[g_inputbuf.len++] = input;
-
-    if (g_inputbuf.len == 1 || g_inputbuf.len >= 7)
-    {
-        g_inputbuf.len = 1;
-        g_inputbuf.buf[0] = input;
-        g_menuInfo.inputVal = 0;
-    }
-
-    // 
-    temp = g_inputbuf.buf[g_inputbuf.len - 1] - '0';
-    if (g_radioInform.voiceSw == 0)
-    {
-        BeepOut(BEEP_NULL);
-    }
-    else
-    {
-        Audio_PlayChanNum(temp);
-    }
-
-    if (g_inputbuf.len == 6)
-    {
-        g_inputbuf.buf[6] = 0;
-        g_menuInfo.inputVal = atol(g_inputbuf.buf);
-    }
-}
-
 void LongIntoI2C(U8 *Ibuf, U32 f_Data)
 {
     U8 i, decData;
@@ -986,27 +971,6 @@ extern void SaveChDelete(void)
     VoiceBroadcastWithBeepLock(vo_Confirm, BEEP_FASTSW);
 }
 
-extern void SaveVfoScanRanger(void)
-{
-    U16 freqL, freqH;
-
-    if (g_inputbuf.len != 0)
-    {
-        freqL = g_menuInfo.inputVal / 1000;
-        freqH = g_menuInfo.inputVal % 1000;
-
-        if (CheckInputScanRange(freqL * 10, freqH * 10) == OK)
-        {
-            g_radioInform.vfoScanRangeL = freqL;
-            g_radioInform.vfoScanRangeH = freqH;
-        }
-        else
-        {
-            Menu_DisplayFreqError();
-        }
-    }
-}
-
 extern void EnterResetMode(void)
 {
     // LCD_ClearWorkArea();
@@ -1190,7 +1154,22 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         SaveChDelete();
         break;
     case S_VFOSCAN:
-        SaveVfoScanRanger();
+        if (Radio_SetVfoScanBand((U8)g_menuInfo.selectedItem) == FALSE)
+        {
+            BeepOut(BEEP_ERROR);
+        }
+        break;
+    case S_TXBAND200:
+        g_radioInform.txBand200Enable = (U8)g_menuInfo.selectedItem;
+        break;
+    case S_TXBAND350:
+        g_radioInform.txBand350Enable = (U8)g_menuInfo.selectedItem;
+        break;
+    case S_TXBANDUHF:
+        g_radioInform.txBandUhfEnable = (U8)g_menuInfo.selectedItem;
+        break;
+    case S_TXBANDVHF:
+        g_radioInform.txBandVhfEnable = (U8)g_menuInfo.selectedItem;
         break;
     case S_SCREV:
         g_radioInform.scanMode = g_menuInfo.selectedItem;
@@ -1408,7 +1387,7 @@ extern void Menu_EnterNextLevel(void)
             return;
         }
 
-        if ((g_menuInfo.inputMode == MENU_CH_FREQ || g_menuInfo.inputMode == MENU_ONE_VFOSCAN) && (g_inputbuf.len != 0 && g_inputbuf.len != 6))
+        if (g_menuInfo.inputMode == MENU_CH_FREQ && (g_inputbuf.len != 0 && g_inputbuf.len != 6))
         { // Ƶʱ⴦
             BeepOut(BEEP_NULL);
             return;
@@ -1553,12 +1532,6 @@ extern void Menu_KeyDigitalInput(U8 input)
         if (g_menuInfo.isSubMenu)
         {
             ChanlFreqTypeIn(input);
-            break;
-        }
-    case MENU_ONE_VFOSCAN:
-        if (g_menuInfo.isSubMenu)
-        {
-            ScanRangeTypeIn(input);
             break;
         }
     case MENU_ONE_CODE:

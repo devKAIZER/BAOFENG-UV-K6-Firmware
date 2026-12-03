@@ -31,4 +31,7 @@ extern void Radio_ReverseSwitch(void);
 extern void Radio_SynchronizeFrequencyPair(U8 flagAB);
 extern void ChannleVfoDataInit(U8 flagAB,U8 readFlag);
 extern void RadioVfoInfo_Init(void);
+extern void CalculateVfoTxFreq(void);
+extern void Radio_UpdateVfoBandFlag(void);
+extern Boolean Radio_SetVfoScanBand(U8 band);
 #endif

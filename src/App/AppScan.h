@@ -35,7 +35,6 @@ typedef struct
 
 extern STR_SCAN g_scanInfo;
 
-extern U8 CheckInputScanRange(U16 freqL, U16 freqH);
 extern void EnterScanMode(void);
 extern void ScanStart(void);
 extern void ScanOff(void);

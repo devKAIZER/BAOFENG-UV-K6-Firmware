@@ -876,6 +876,13 @@ void  Rfic_BandInitial(U32 freq)
 ***********************************************************************/
 void Rfic_RxTxOnOffSetup(U8  ON_FLAG)
 {
+    if ((ON_FLAG == RFIC_TXON || ON_FLAG == RFIC_TXTONE) &&
+        (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) != TRUE))
+    {
+        Rfic_WriteWord(0x30, 0x0000);
+        return;
+    }
+
     if(ON_FLAG == RFIC_IDLE || ON_FLAG == RFIC_RXON || ON_FLAG == RFIC_TXON)
     {
         ResetSqlFilter();
@@ -1117,6 +1124,11 @@ void Rfic_ConfigTxMode(void)
 {
     U16 temp,gain;
 
+    if (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) != TRUE)
+    {
+        return;
+    }
+
     ResetSqlFilter();
     RF_PowerSet(g_ChannelVfoInfo.BandFlag,PWR_OFF);
     Rfic_SwitchFM_AM(ModeFM);
@@ -1232,6 +1244,11 @@ U8  Rfic_FskTransmit(U16 *pData)
 {
     U8  i;
 
+    if (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) != TRUE)
+    {
+        return 0;
+    }
+
     Rfic_WriteWord(0x3F, 0X8000);
     Rfic_WriteWord(0x59, REG_59 | 0x8000);
     Rfic_WriteWord(0x59, REG_59);
@@ -1324,6 +1341,11 @@ extern void Rfic_MDC1200ToneTx(void)
     const U16 MDC_TXDATA[14] = {0XB604, 0X37D9, 0X8388, 0XE28E, 0X66EC, 0XAEE4, 0XC3DB,  0X158F, 0X19A7, 0X499F, 0X82D4, 0XFAE5, 0X1A96, 0XC9C0,};
     U16 rdata = 0;
     U8  i,cnt = 200;
+
+    if (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) != TRUE)
+    {
+        return;
+    }
 
     Rfic_WriteWord(0x3F,0x8000); //tx sucs irq mask=1
 
@@ -1424,6 +1446,14 @@ void Rfic_SetToneFreq( U16 dat )
 static void Rfic_TxSingleTone_OnWithGain(U8 txOn, U8 gain)
 {      
     U16 temp;
+
+    if ((txOn != 0) &&
+        (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) != TRUE))
+    {
+        Rfic_RxTxOnOffSetup(RFIC_IDLE);
+        Rfic_SetAfout(0);
+        return;
+    }
 
     temp = Rfic_ReadWord(0X70) & 0X70FF;
     temp = temp | 0x8000 | ((gain % 128) << 8);

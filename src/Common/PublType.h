@@ -367,7 +367,12 @@ typedef struct
 
     U8   voxDelay;        // 0.5S -- 2.0S 0.1S
     U8   menuExitTime;    //
-    U8   remain0[6];      //
+    U8   bandControlVersion;
+    U8   vfoScanBand;
+    U8   txBand200Enable;
+    U8   txBand350Enable;
+    U8   txBandUhfEnable;
+    U8   txBandVhfEnable;
 
     U8   toa;             // 0-10S
     U8   brightness;      //

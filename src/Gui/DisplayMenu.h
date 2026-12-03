@@ -1,7 +1,7 @@
 #ifndef __DISPLAYMENU_H
     #define __DISPLAYMENU_H
 
-#define MENU_MAX_CNT              56
+#define MENU_MAX_CNT              60
 
 typedef struct
 {
@@ -66,11 +66,16 @@ enum{
     S_RESET,    
     S_WATCH,
     S_INFO,
-    S_SPECTRUM
+    S_SPECTRUM,
+    S_TXBAND200,
+    S_TXBAND350,
+    S_TXBANDUHF,
+    S_TXBANDVHF
 };
 extern String disBuf[19];
 
 extern const STR_MENU_ITEM MenuList[];
+extern const String *VfoBandEnStr[];
 extern U8 inputTypeBack;
 extern void DisplayInputType(void);
 extern void MenuShowInputChar(void);

@@ -11,6 +11,7 @@ extern void RF_RxEnd(void);
 extern void RF_TxEnd(void);
 extern void RF_TxRoger(void);
 extern void Radio_EnterTxMode(void);
+extern Boolean Radio_IsTxAuthorized(U32 freq);
 extern void RF_Task(void);
 extern void Radio_SwitchBand(void);
 
