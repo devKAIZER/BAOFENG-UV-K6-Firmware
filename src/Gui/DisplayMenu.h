@@ -1,7 +1,7 @@
 #ifndef __DISPLAYMENU_H
     #define __DISPLAYMENU_H
 
-#define MENU_MAX_CNT              66
+#define MENU_MAX_CNT              58
 
 typedef struct
 {
@@ -59,8 +59,6 @@ enum{
     S_SKL1,
     S_SK2,
     S_ABR,  
-    S_BRIGHT,
-    S_REFLEX,
     S_AUTOLK, 
     S_FMINT,   
     S_RESET,    
@@ -70,13 +68,7 @@ enum{
     S_TXBAND200,
     S_TXBAND350,
     S_TXBANDUHF,
-    S_TXBANDVHF,
-    S_MONC_MODE,
-    S_MONC_CH,
-    S_MONC_FREQ,
-    S_MOND_MODE,
-    S_MOND_CH,
-    S_MOND_FREQ
+    S_TXBANDVHF
 };
 extern String disBuf[19];
 

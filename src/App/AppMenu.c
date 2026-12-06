@@ -273,34 +273,6 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_radioInform.dualRxFlag < MONITOR_MODE_COUNT ?
                                       g_radioInform.dualRxFlag : 0;
         break;
-    case S_MONC_MODE:
-        g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_monitorConfig.sourceMode[0];
-        break;
-    case S_MOND_MODE:
-        g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_monitorConfig.sourceMode[1];
-        break;
-    case S_MONC_CH:
-        g_menuInfo.inputMode = MENU_ONE_CODE;
-        g_menuInfo.subMaxItem = 999;
-        g_menuInfo.selectedItem = g_monitorConfig.channelNum[0];
-        break;
-    case S_MOND_CH:
-        g_menuInfo.inputMode = MENU_ONE_CODE;
-        g_menuInfo.subMaxItem = 999;
-        g_menuInfo.selectedItem = g_monitorConfig.channelNum[1];
-        break;
-    case S_MONC_FREQ:
-        g_menuInfo.inputMode = MENU_CH_FREQ;
-        g_menuInfo.selectedItem = g_monitorConfig.frequency[0];
-        g_menuInfo.inputVal = 0;
-        break;
-    case S_MOND_FREQ:
-        g_menuInfo.inputMode = MENU_CH_FREQ;
-        g_menuInfo.selectedItem = g_monitorConfig.frequency[1];
-        g_menuInfo.inputVal = 0;
-        break;
     case S_MDF1:
         g_menuInfo.subMaxItem = 4;
         g_menuInfo.selectedItem = g_radioInform.channleDisA;
@@ -357,15 +329,6 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
     case S_ABR:
         g_menuInfo.subMaxItem = 5;
         g_menuInfo.selectedItem = g_radioInform.autoBack;
-        break;
-    case S_BRIGHT:
-        g_menuInfo.inputMode = MENU_ONE_CODE;
-        g_menuInfo.subMaxItem = 5;
-        g_menuInfo.selectedItem = g_radioInform.brightness;
-        break;
-    case S_REFLEX:
-        g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_radioInform.DisplayStyles & 0x01;
         break;
     case S_AUTOLK:
         g_menuInfo.subMaxItem = 4;
@@ -1321,49 +1284,6 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         DualStandbyMonitorModeChanged(previousMode);
         break;
     }
-    case S_MONC_MODE:
-        g_monitorConfig.sourceMode[0] = (U8)g_menuInfo.selectedItem;
-        Radio_MonitorConfigRefresh();
-        break;
-    case S_MOND_MODE:
-        g_monitorConfig.sourceMode[1] = (U8)g_menuInfo.selectedItem;
-        Radio_MonitorConfigRefresh();
-        break;
-    case S_MONC_CH:
-    case S_MOND_CH:
-    {
-        U8 monitorIndex = menuIndex == S_MONC_CH ? 0U : 1U;
-        if (g_menuInfo.selectedItem < 999U &&
-            CheckChannelActive((U16)g_menuInfo.selectedItem, 0))
-        {
-            g_monitorConfig.channelNum[monitorIndex] =
-                (U16)g_menuInfo.selectedItem;
-            Radio_MonitorConfigRefresh();
-        }
-        else
-        {
-            BeepOut(BEEP_ERROR);
-        }
-        break;
-    }
-    case S_MONC_FREQ:
-    case S_MOND_FREQ:
-    {
-        U8 monitorIndex = menuIndex == S_MONC_FREQ ? 0U : 1U;
-        U32 frequency = g_inputbuf.len != 0 ?
-                            g_menuInfo.inputVal :
-                            g_menuInfo.selectedItem;
-        if (CheckFreqInRange(frequency) == TRUE)
-        {
-            g_monitorConfig.frequency[monitorIndex] = frequency;
-            Radio_MonitorConfigRefresh();
-        }
-        else
-        {
-            Menu_DisplayFreqError();
-        }
-        break;
-    }
     case S_MDF1:
         g_radioInform.channleDisA = g_menuInfo.selectedItem;
         break;
@@ -1411,14 +1331,6 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         break;
     case S_ABR:
         g_radioInform.autoBack = g_menuInfo.selectedItem;
-        break;
-    case S_BRIGHT:
-        g_radioInform.brightness = g_menuInfo.selectedItem;
-        SC5620_SetContpastRatio(g_radioInform.brightness);
-        break;
-    case S_REFLEX:
-        g_radioInform.DisplayStyles = g_menuInfo.selectedItem;
-        LCD_UpdateFullScreen();
         break;
     case S_AUTOLK:
         g_radioInform.keyAutoLock = g_menuInfo.selectedItem;

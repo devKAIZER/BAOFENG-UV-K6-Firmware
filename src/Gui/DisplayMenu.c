@@ -56,8 +56,6 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "PF1 LONG PRESS"},
         {vo_Null, "PF2"},
         {vo_Null, "ABR"},
-        {vo_Null, "Brightness"},
-        {vo_Null, "LCD Reflex"},
         {vo_Null, "AUTOLOCK"},
         {vo_Null, "Radio Interrupt"},
         {vo_initialization, "Reset"},
@@ -68,12 +66,6 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "350M TX"},
         {vo_Null, "UHF TX"},
         {vo_Null, "VHF TX"},
-        {vo_Null, "Monitor C Mode"},
-        {vo_Null, "C Memory Ch"},
-        {vo_Null, "C VFO Freq"},
-        {vo_Null, "Monitor D Mode"},
-        {vo_Null, "D Memory Ch"},
-        {vo_Null, "D VFO Freq"},
 };
 
 const STR_MENU_ITEM MenuFmList[] =
@@ -240,11 +232,6 @@ const String *TxEndToneEnStr[] =
         "LONGTAIL",
         "TAG"};
 
-const String *ReflexEnStr[] =
-    {
-        "Normal",
-        "Reflex"};
-
 const String *PwrOnToneSelEnStr[] =
     {
         "None",
@@ -263,11 +250,6 @@ const String *DualSelEnStr[] =
         "Dual-Watch",
         "Tri-Watch",
         "Quad-Watch"};
-
-const String *MonitorSourceStr[] =
-    {
-        "VFO",
-        "Memory"};
 
 const String *FMBandItemStr[] =
     {
@@ -368,61 +350,6 @@ extern void Menu_GetSubItemString(U8 menuIndex)
             else
             {
                 sprintf(disBuf, "%03lu", (unsigned long)g_menuInfo.selectedItem + 1UL);
-            }
-            break;
-        case S_MONC_MODE:
-        case S_MOND_MODE:
-            sprintf(disBuf, "%s", MonitorSourceStr[g_menuInfo.selectedItem]);
-            break;
-        case S_MONC_CH:
-        case S_MOND_CH:
-            if (g_menuInfo.selectedItem < 999U &&
-                CheckChannelActive((U16)g_menuInfo.selectedItem, 0))
-            {
-                sprintf(disBuf, "CH-%03lu",
-                        (unsigned long)g_menuInfo.selectedItem + 1UL);
-            }
-            else
-            {
-                sprintf(disBuf, "Invalid");
-            }
-            break;
-        case S_MONC_FREQ:
-        case S_MOND_FREQ:
-            if (g_menuInfo.isSubMenu && g_inputbuf.len != 0)
-            {
-                if (g_menuInfo.inputVal != 0)
-                {
-                    sprintf(disBuf, "%03lu.%05lu",
-                            (unsigned long)(g_menuInfo.inputVal / 100000U),
-                            (unsigned long)(g_menuInfo.inputVal % 100000U));
-                }
-                else
-                {
-                    U8 i;
-                    U8 position = 0;
-
-                    memset(disBuf, '-', 7);
-                    disBuf[3] = '.';
-                    for (i = 0; i < g_inputbuf.len && position < 7; i++)
-                    {
-                        if (i == 3)
-                        {
-                            position++;
-                        }
-                        if (position < 7)
-                        {
-                            disBuf[position++] = g_inputbuf.buf[i];
-                        }
-                    }
-                    disBuf[7] = '\0';
-                }
-            }
-            else
-            {
-                sprintf(disBuf, "%03lu.%05lu",
-                        (unsigned long)(g_menuInfo.selectedItem / 100000U),
-                        (unsigned long)(g_menuInfo.selectedItem % 100000U));
             }
             break;
         case S_SCREV:
@@ -549,12 +476,6 @@ extern void Menu_GetSubItemString(U8 menuIndex)
                     sprintf(disBuf, "%lumin", (unsigned long)(g_menuInfo.selectedItem - 5U));
                 }
             }
-            break;
-        case S_BRIGHT:
-            sprintf(disBuf, "%lu", (unsigned long)(g_menuInfo.selectedItem + 1U));
-            break;
-        case S_REFLEX:
-            sprintf(disBuf, "%s", ReflexEnStr[g_menuInfo.selectedItem]);
             break;
         case S_AUTOLK:
             if (g_menuInfo.selectedItem == 0)
