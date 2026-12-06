@@ -39,7 +39,7 @@
 /*                                                              */
 
 static  U16  UINT_BUFF;
-static  U16  sqlRssiEma;
+static  S32  sqlRssiEma16;             /* smoothed RSSI, Q4 (value * 16) */
 static  U8   sqlRssiValid;
 static  U8   sqlOpenThreshold;
 static  U8   sqlCloseThreshold;
@@ -47,9 +47,15 @@ static  U8   sqlOpen;
 
 static void ResetSqlFilter(void)
 {
-    sqlRssiEma = 0;
+    sqlRssiEma16 = 0;
     sqlRssiValid = 0;
     sqlOpen = 0;
+}
+
+/* Q4 -> integer, rounded, so a constant input converges to itself. */
+static U16 SqlRssiEmaRead(void)
+{
+    return (U16)((sqlRssiEma16 + 8) >> 4);
 }
 
 static  U16  PREDCS_CODE;            // DCS [000-777]
@@ -953,7 +959,7 @@ U16 Rfic_GetSqlRssiVal(void)
         return Rfic_GetRssiVal();
     }
 
-    return sqlRssiEma;
+    return SqlRssiEmaRead();
 }
 
 U8  Rfic_GetNoiseVal(void)
@@ -1528,12 +1534,12 @@ static void Rfic_UpdateSignalFilter(void)
 
     if(sqlRssiValid == 0)
     {
-        sqlRssiEma = rssi;
+        sqlRssiEma16 = (S32)rssi << 4;
         sqlRssiValid = 1;
     }
     else
     {
-        sqlRssiEma = (U16)(((U32)sqlRssiEma * 3U + rssi) / 4U);
+        sqlRssiEma16 += (((S32)rssi << 4) - sqlRssiEma16) / 4;
     }
 }
 
@@ -1558,12 +1564,12 @@ extern Boolean Rfic_GetSQLinkState(void)
 
     if(sqlOpen == 0)
     {
-        if(sqlRssiEma >= sqlOpenThreshold)
+        if(SqlRssiEmaRead() >= sqlOpenThreshold)
         {
             sqlOpen = 1;
         }
     }
-    else if(sqlRssiEma < sqlCloseThreshold)
+    else if(SqlRssiEmaRead() < sqlCloseThreshold)
     {
         sqlOpen = 0;
     }
