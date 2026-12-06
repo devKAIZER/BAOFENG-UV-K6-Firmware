@@ -30,6 +30,9 @@ extern void DisplayTxMode(void);
 extern void DisplayRxMode(void);
 extern void DisplaySingleWatchSignal(U8 level);
 extern void DisplaySingleWatchSignalDbm(U8 level, S16 dbm);
+#if SQL_DEBUG_OVERLAY
+extern void DisplaySquelchDebugOverlay(void);
+#endif
 extern void DisplayDualWatchSignal(U8 level);
 extern void DisplayDualWatchSignalDbm(U8 level, S16 dbm);
 extern void DisplayDualWatchResetMeter(void);

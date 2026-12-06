@@ -1055,6 +1055,14 @@ void Rfic_SQLSetup()
     Rfic_WriteWord(0X78, UINT_BUFF);
 }
 
+#if SQL_DEBUG_OVERLAY
+/* closeFlag 0 = sqlOpenThreshold, 1 = sqlCloseThreshold (REG_78H counts). */
+U8 Rfic_GetSqlThreshold(U8 closeFlag)
+{
+    return closeFlag ? sqlCloseThreshold : sqlOpenThreshold;
+}
+#endif
+
 /*********************************************************************
 *   : RfSetAfout
 * : Rfic

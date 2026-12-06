@@ -32,6 +32,12 @@ typedef enum
     #define SQL_USE_SOFTWARE    0
 #endif
 
+/* 1: draw the squelch thresholds and the raw/filtered RSSI on the bottom
+      display line (debug builds only - it overwrites the CH/VFO line) */
+#ifndef SQL_DEBUG_OVERLAY
+    #define SQL_DEBUG_OVERLAY   0
+#endif
+
 #ifndef RFFLAG_SQ
     #define RFFLAG_SQ           (Rfic_ReadWord(0X0C) & BIT1)
 #endif
@@ -112,6 +118,9 @@ extern void  Rfic_SetPA(U16 dat);
 
 extern U16 Rfic_GetRssiVal(void);
 extern U16 Rfic_GetSqlRssiVal(void);
+#if SQL_DEBUG_OVERLAY
+extern U8  Rfic_GetSqlThreshold(U8 closeFlag);
+#endif
 extern U8  Rfic_GetNoiseVal(void);
 extern U16 Rfic_GetTail(void);
 

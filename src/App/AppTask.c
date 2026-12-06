@@ -28,6 +28,9 @@ extern void App_100msTask(void)
     SearchFreqTask();
     TaskRemoteScanQT();
     CalculateSqlLevel();
+#if SQL_DEBUG_OVERLAY
+    DisplaySquelchDebugOverlay();
+#endif
     CheckExitMenu();
     CheckPowerOff();
     CheckAutoKeyLockTask();

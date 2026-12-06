@@ -744,6 +744,35 @@ extern void DisplayDualWatchSignalDbm(U8 level, S16 dbm)
     }
 }
 
+#if SQL_DEBUG_OVERLAY
+/*
+ * Debug overlay (SQL_DEBUG_OVERLAY = 1), refreshed from App_100msTask():
+ *   O = sqlOpenThreshold, C = sqlCloseThreshold   (REG_78H counts)
+ *   R = raw Rfic_GetRssiVal(), F = filtered Rfic_GetSqlRssiVal()
+ * It is drawn on the bottom line only, so the S Meter / dBm meter rows are
+ * never touched, and only on the main screen so menus stay readable.
+ */
+extern void DisplaySquelchDebugOverlay(void)
+{
+    String buf[24];
+
+    if (g_sysRunPara.sysRunMode != MODE_MAIN)
+    {
+        return;
+    }
+
+    snprintf(buf, sizeof(buf), "O%u C%u R%u F%u",
+             (unsigned int)Rfic_GetSqlThreshold(0),
+             (unsigned int)Rfic_GetSqlThreshold(1),
+             (unsigned int)Rfic_GetRssiVal(),
+             (unsigned int)Rfic_GetSqlRssiVal());
+
+    SC5260_ClearArea(56, 0, 128, 8, 0);
+    LCD_DisplayNumber(56, 0, (U8 *)buf, LCD_DIS_NORMAL);
+    LCD_UpdateWorkAre();
+}
+#endif
+
 extern void DisplayDualWatchResetMeter(void)
 {
     if (g_radioInform.dualRxFlag != MONITOR_MODE_SINGLE &&
