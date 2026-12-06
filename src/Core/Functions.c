@@ -225,14 +225,15 @@ extern void Radio_TxPowerSWitch(void)
     ResetInputBuf();
     DualStandbyWorkOFF();
 
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower + 1)&0x01;
+    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower =
+        Radio_TxPowerNext(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower);
 
     if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
     {
         U8 tempPower;
 
         tempPower = g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower&0x0f;
-        tempPower = (tempPower+1)&0x01;
+        tempPower = Radio_TxPowerNext(tempPower);
         g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower & 0xF0) | tempPower;
     }
     DisplayRadioHome();
