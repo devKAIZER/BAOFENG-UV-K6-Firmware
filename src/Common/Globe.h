@@ -18,6 +18,7 @@ enum
 };
 
 extern STR_RADIOINFORM g_radioInform;
+extern STR_MONITOR_CONFIG g_monitorConfig;
 extern STR_FMINFOS g_FMInform;
 extern STR_SYSTEM  g_sysRunPara;
 extern STR_CHANNEL_VFO g_ChannelVfoInfo;

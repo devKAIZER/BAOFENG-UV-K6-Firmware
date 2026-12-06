@@ -234,6 +234,7 @@ extern void ResetRadioFunData(void)
     U8  writeBuf[16] = {0x00};
 
     memcpy((U8  *)&g_radioInform.sqlLevel,RADIO_INFORM_DEFAULT, sizeof(STR_RADIOINFORM));
+    memset(&g_monitorConfig, 0, sizeof(g_monitorConfig));
     memset(powerOnMsg,0xFF,16);
 
     Flash_SaveRadioImfosData();

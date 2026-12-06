@@ -307,6 +307,10 @@ extern void Radio_EnterTxMode(void)
     ExitAllFunction(0);
     if (g_sysRunPara.sysRunMode == MODE_SCAN)
     {
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            VfoFreqSave();
+        }
         if (g_scanInfo.state != WAIT_RECALL)
         {
             ChannelNumChangeRead(0, 1);
@@ -322,6 +326,7 @@ extern void Radio_EnterTxMode(void)
     }
 
     DualStandbyWorkOFF();
+    DualStandbySelectPriorityTxChannel();
 
     if (Radio_IsTxAuthorized(g_CurrentVfo->tx->frequency) == TRUE)
     {
@@ -336,6 +341,10 @@ extern void Radio_EnterTxMode(void)
     if (beepFlag)
     {
         WaitPttRelease();
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            DualChannelSwitch2Main();
+        }
         ResetTimeKeyLockAndPowerSave();
         ResetDtmfEditCode();
         return;
@@ -360,13 +369,31 @@ extern void Radio_SwitchBand(void)
 {
     U32 freqBand;
     U8 nextBand;
+    U8 monitorIndex;
+    STR_CH_VFO_INFO *source;
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
     {
-        return;
+        monitorIndex = Radio_GetOperationMonitorIndex();
+        source = Radio_GetMonitorChannel(monitorIndex);
+        if (source == NULL || source->chVfoMode == CHAN_MODE)
+        {
+            return;
+        }
+    }
+    else
+    {
+        monitorIndex = g_ChannelVfoInfo.switchAB;
+        source = g_CurrentVfo;
+        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode ==
+                CHAN_MODE ||
+            source == NULL)
+        {
+            return;
+        }
     }
 
-    freqBand = g_CurrentVfo->freqRx.frequency / 10000UL;
+    freqBand = source->freqRx.frequency / 10000UL;
 
     if (freqBand >= bandRang.bandFreq.vhfL && freqBand < bandRang.bandFreq.vhfH)
     {
@@ -401,25 +428,31 @@ extern void Radio_SwitchBand(void)
     switch (nextBand)
     {
     case VFO_BAND_200:
-        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freqV2L;
+        source->freqRx.frequency = bandRang.bandFreq.freqV2L;
         break;
     case VFO_BAND_350:
-        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freq350ML;
+        source->freqRx.frequency = bandRang.bandFreq.freq350ML;
         break;
     case VFO_BAND_UHF:
-        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freqUL;
+        source->freqRx.frequency = bandRang.bandFreq.freqUL;
         break;
     case VFO_BAND_VHF:
-        g_CurrentVfo->freqRx.frequency = bandRang.bandFreq.freqVL;
+        source->freqRx.frequency = bandRang.bandFreq.freqVL;
         break;
     default:
         return;
     }
 
-    Radio_UpdateVfoBandFlag();
     CalculateVfoTxFreq();
     VfoFreqSave();
-    RxReset();
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI ||
+        (dualStandby.dualOnFlag != OFF &&
+         dualStandby.monitorIndex == monitorIndex))
+    {
+        g_CurrentVfo = source;
+        Radio_SetBandFlagForFrequency(source->freqRx.frequency);
+        RxReset();
+    }
     Flash_SaveRadioImfosData();
 
     DisplayRadioHome();
@@ -443,6 +476,11 @@ extern void RF_TxEnd(void)
     if (g_CurrentVfo->pttIdMode != 0)
     {
         DtmfRstMatchTimer(1);
+    }
+
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        DualChannelSwitch2Main();
     }
 
     g_rfTxState = TX_STOP;
@@ -869,13 +907,21 @@ extern void CalculateSqlLevel(void)
         return;
     }
 
-    receiverChannel = g_radioInform.dualRxFlag ? g_ChannelVfoInfo.dualAB :
-                                                   g_ChannelVfoInfo.switchAB;
-    GetHardWorkBand(g_ChannelVfoInfo.chVfoInfo[receiverChannel].rx->frequency / 10000);
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        receiverChannel = dualStandby.monitorIndex;
+    }
+    else
+    {
+        receiverChannel = g_radioInform.dualRxFlag != MONITOR_MODE_SINGLE ?
+                              g_ChannelVfoInfo.dualAB :
+                              g_ChannelVfoInfo.switchAB;
+    }
+    Radio_SetBandFlagForFrequency(g_CurrentVfo->rx->frequency);
     receiverBand = g_ChannelVfoInfo.BandFlag;
     rssi = Rfic_GetSqlRssiVal();
 
-    if (g_radioInform.dualRxFlag == 0)
+    if (g_radioInform.dualRxFlag == MONITOR_MODE_SINGLE)
     {
         U8 signalLevel = RadioSignalLevel(rssi, receiverBand);
         S16 dbm = RadioSignalDbm(rssi, receiverBand);
@@ -1086,6 +1132,7 @@ extern void RF_RxTask(void)
             ctcsDetFlag = 0;
             tailDetFlag = 0;
             g_rfRxState = WAIT_RXEND;
+            DisplayMonitorRxIndicator();
             CalculateSqlLevel();
         }
         else

@@ -42,7 +42,7 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "Power On Tone"},
         {vo_Null, "Power on MSG"},
         {vo_Null, "POWER ON PWD"},
-        {vo_Dualstandby, "Dual Watch"},
+        {vo_Dualstandby, "Monitor"},
         {vo_Null, "MDF-A"},
         {vo_Null, "MDF-B"},
         {vo_Null, "RP-STE"},
@@ -68,6 +68,12 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "350M TX"},
         {vo_Null, "UHF TX"},
         {vo_Null, "VHF TX"},
+        {vo_Null, "Monitor C Mode"},
+        {vo_Null, "C Memory Ch"},
+        {vo_Null, "C VFO Freq"},
+        {vo_Null, "Monitor D Mode"},
+        {vo_Null, "D Memory Ch"},
+        {vo_Null, "D VFO Freq"},
 };
 
 const STR_MENU_ITEM MenuFmList[] =
@@ -250,9 +256,15 @@ const String *SpMuteSelEnStr[] =
 
 const String *DualSelEnStr[] =
     {
-        "OFF",
-        "Double Wait",
-        "Signal Wait"};
+        "Single",
+        "Dual-Watch",
+        "Tri-Watch",
+        "Quad-Watch"};
+
+const String *MonitorSourceStr[] =
+    {
+        "VFO",
+        "Memory"};
 
 const String *FMBandItemStr[] =
     {
@@ -353,6 +365,61 @@ extern void Menu_GetSubItemString(U8 menuIndex)
             else
             {
                 sprintf(disBuf, "%03lu", (unsigned long)g_menuInfo.selectedItem + 1UL);
+            }
+            break;
+        case S_MONC_MODE:
+        case S_MOND_MODE:
+            sprintf(disBuf, "%s", MonitorSourceStr[g_menuInfo.selectedItem]);
+            break;
+        case S_MONC_CH:
+        case S_MOND_CH:
+            if (g_menuInfo.selectedItem < 999U &&
+                CheckChannelActive((U16)g_menuInfo.selectedItem, 0))
+            {
+                sprintf(disBuf, "CH-%03lu",
+                        (unsigned long)g_menuInfo.selectedItem + 1UL);
+            }
+            else
+            {
+                sprintf(disBuf, "Invalid");
+            }
+            break;
+        case S_MONC_FREQ:
+        case S_MOND_FREQ:
+            if (g_menuInfo.isSubMenu && g_inputbuf.len != 0)
+            {
+                if (g_menuInfo.inputVal != 0)
+                {
+                    sprintf(disBuf, "%03lu.%05lu",
+                            (unsigned long)(g_menuInfo.inputVal / 100000U),
+                            (unsigned long)(g_menuInfo.inputVal % 100000U));
+                }
+                else
+                {
+                    U8 i;
+                    U8 position = 0;
+
+                    memset(disBuf, '-', 7);
+                    disBuf[3] = '.';
+                    for (i = 0; i < g_inputbuf.len && position < 7; i++)
+                    {
+                        if (i == 3)
+                        {
+                            position++;
+                        }
+                        if (position < 7)
+                        {
+                            disBuf[position++] = g_inputbuf.buf[i];
+                        }
+                    }
+                    disBuf[7] = '\0';
+                }
+            }
+            else
+            {
+                sprintf(disBuf, "%03lu.%05lu",
+                        (unsigned long)(g_menuInfo.selectedItem / 100000U),
+                        (unsigned long)(g_menuInfo.selectedItem % 100000U));
             }
             break;
         case S_SCREV:

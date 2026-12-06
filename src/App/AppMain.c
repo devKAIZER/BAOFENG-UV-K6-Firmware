@@ -113,6 +113,15 @@ extern void SideKey_Process(U8 realEvent)
 
 extern void Main_KeyDigitalInput(U8 keyEvent)
 {
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(
+        Radio_GetOperationMonitorIndex());
+
+    if (source == NULL)
+    {
+        BeepOut(BEEP_ERROR);
+        return;
+    }
+
     g_inputbuf.buf[g_inputbuf.len] = keyEvent - KEYID_0 + 0x30;
     g_inputbuf.time = INPUT_TIME_OUT;
     if (g_inputbuf.len < 8)
@@ -120,7 +129,7 @@ extern void Main_KeyDigitalInput(U8 keyEvent)
         g_inputbuf.len++;
     }
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    if (source->chVfoMode == CHAN_MODE)
     {
         ChannelNumTypeIn(&g_inputbuf);
     }
@@ -132,6 +141,9 @@ extern void Main_KeyDigitalInput(U8 keyEvent)
 
 extern void Main_KeyUpFun(U8 flag)
 {
+    U8 monitorIndex = Radio_GetOperationMonitorIndex();
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
+
     ResetInputBuf();
 
     if (flag && FastChangeVoice == 0)
@@ -140,9 +152,11 @@ extern void Main_KeyUpFun(U8 flag)
         FastChangeVoice = 1;
         BeepOut(BEEP_FMUP);
     }
-    DualStandbyWorkOFF();
-
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+    {
+        DualStandbyWorkOFF();
+    }
+    if (source != NULL && source->chVfoMode == CHAN_MODE)
     {
         ChannelUp(0, flag);
     }
@@ -163,6 +177,9 @@ extern void Main_KeyUpFun(U8 flag)
 
 extern void Main_KeyDownFun(U8 flag)
 {
+    U8 monitorIndex = Radio_GetOperationMonitorIndex();
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
+
     ResetInputBuf();
 
     if (flag && FastChangeVoice == 0)
@@ -172,9 +189,12 @@ extern void Main_KeyDownFun(U8 flag)
         BeepOut(BEEP_FMDOWN);
     }
 
-    DualStandbyWorkOFF();
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+    {
+        DualStandbyWorkOFF();
+    }
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    if (source != NULL && source->chVfoMode == CHAN_MODE)
     {
         ChannelDown(0, flag);
     }
@@ -196,7 +216,15 @@ extern void Main_KeyDownFun(U8 flag)
 
 extern void Main_Backspace(void)
 {
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
+    U8 monitorIndex = Radio_GetOperationMonitorIndex();
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
+
+    if (source == NULL)
+    {
+        return;
+    }
+
+    if (source->chVfoMode == VFO_MODE)
     { // 
         if (g_inputbuf.len)
         {
@@ -212,8 +240,11 @@ extern void Main_Backspace(void)
             }
             else
             {
-                DualStandbyWorkOFF(); // 
-                DisplayRadioHome();
+                if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+                {
+                    DualStandbyWorkOFF();
+                }
+                DisplayHomePage();
                 BeepOut(BEEP_FMSW1);
             }
             return;
@@ -240,8 +271,11 @@ extern void Main_Backspace(void)
             }
             else
             {
-                DualStandbyWorkOFF(); // 
-                DisplayRadioHome();
+                if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+                {
+                    DualStandbyWorkOFF();
+                }
+                DisplayHomePage();
                 BeepOut(BEEP_FMSW1);
             }
             return;
@@ -292,7 +326,10 @@ extern void KeyProcess_Main(U8 keyEvent)
         Radio_SwitchChannelOrVfo();
         break;
     case KEYID_AB:
-        Radio_SwitchAOrB();
+        if (DualStandbyNextPriorityTxChannel() == FALSE)
+        {
+            Radio_SwitchAOrB();
+        }
         BeepOut(BEEP_FMSW1);
         break;
     case KEYID_BAND:

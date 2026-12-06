@@ -34,6 +34,8 @@ extern void DisplayDualWatchSignal(U8 level);
 extern void DisplayDualWatchSignalDbm(U8 level, S16 dbm);
 extern void DisplayDualWatchResetMeter(void);
 extern void DisplayDualWatchRxIndicator(void);
+extern void DisplayMonitorPriorityIndicator(void);
+extern void DisplayMonitorRxIndicator(void);
 extern void DisplayChannelNum(U16 currNum,U8 disAB);
 extern void DisplaySingalFlag(U8 level,U8 UpdateF);
 

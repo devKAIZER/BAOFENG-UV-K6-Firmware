@@ -254,8 +254,37 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_radioInform.pwrPwdFlag;
         break;
     case S_TDR:
+        g_menuInfo.subMaxItem = MONITOR_MODE_COUNT;
+        g_menuInfo.selectedItem = g_radioInform.dualRxFlag < MONITOR_MODE_COUNT ?
+                                      g_radioInform.dualRxFlag : 0;
+        break;
+    case S_MONC_MODE:
         g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_radioInform.dualRxFlag;
+        g_menuInfo.selectedItem = g_monitorConfig.sourceMode[0];
+        break;
+    case S_MOND_MODE:
+        g_menuInfo.subMaxItem = 2;
+        g_menuInfo.selectedItem = g_monitorConfig.sourceMode[1];
+        break;
+    case S_MONC_CH:
+        g_menuInfo.inputMode = MENU_ONE_CODE;
+        g_menuInfo.subMaxItem = 999;
+        g_menuInfo.selectedItem = g_monitorConfig.channelNum[0];
+        break;
+    case S_MOND_CH:
+        g_menuInfo.inputMode = MENU_ONE_CODE;
+        g_menuInfo.subMaxItem = 999;
+        g_menuInfo.selectedItem = g_monitorConfig.channelNum[1];
+        break;
+    case S_MONC_FREQ:
+        g_menuInfo.inputMode = MENU_CH_FREQ;
+        g_menuInfo.selectedItem = g_monitorConfig.frequency[0];
+        g_menuInfo.inputVal = 0;
+        break;
+    case S_MOND_FREQ:
+        g_menuInfo.inputMode = MENU_CH_FREQ;
+        g_menuInfo.selectedItem = g_monitorConfig.frequency[1];
+        g_menuInfo.inputVal = 0;
         break;
     case S_MDF1:
         g_menuInfo.subMaxItem = 4;
@@ -279,7 +308,16 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         break;
     case S_STEP:
         g_menuInfo.subMaxItem = 8;
-        g_menuInfo.selectedItem = g_CurrentVfo->freqStep;
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(
+                DualStandbyGetPriorityTxIndex());
+            g_menuInfo.selectedItem = source != NULL ? source->freqStep : 0U;
+        }
+        else
+        {
+            g_menuInfo.selectedItem = g_CurrentVfo->freqStep;
+        }
         break;
     case S_TAIL:
         g_menuInfo.subMaxItem = 2;
@@ -404,6 +442,7 @@ extern void Menu_ExitMode(void)
         // Ƶģʽ
         Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
     }
+    Radio_MonitorConfigRefresh();
     g_menuInfo.preIndex = g_menuInfo.menuIndex;
 
     g_sysRunPara.sysRunMode = MODE_MAIN;
@@ -1254,8 +1293,55 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         g_radioInform.pwrPwdFlag = g_menuInfo.selectedItem;
         break;
     case S_TDR:
-        g_radioInform.dualRxFlag = g_menuInfo.selectedItem;
+    {
+        U8 previousMode = g_radioInform.dualRxFlag;
+        g_radioInform.dualRxFlag = (U8)g_menuInfo.selectedItem;
+        DualStandbyMonitorModeChanged(previousMode);
         break;
+    }
+    case S_MONC_MODE:
+        g_monitorConfig.sourceMode[0] = (U8)g_menuInfo.selectedItem;
+        Radio_MonitorConfigRefresh();
+        break;
+    case S_MOND_MODE:
+        g_monitorConfig.sourceMode[1] = (U8)g_menuInfo.selectedItem;
+        Radio_MonitorConfigRefresh();
+        break;
+    case S_MONC_CH:
+    case S_MOND_CH:
+    {
+        U8 monitorIndex = menuIndex == S_MONC_CH ? 0U : 1U;
+        if (g_menuInfo.selectedItem < 999U &&
+            CheckChannelActive((U16)g_menuInfo.selectedItem, 0))
+        {
+            g_monitorConfig.channelNum[monitorIndex] =
+                (U16)g_menuInfo.selectedItem;
+            Radio_MonitorConfigRefresh();
+        }
+        else
+        {
+            BeepOut(BEEP_ERROR);
+        }
+        break;
+    }
+    case S_MONC_FREQ:
+    case S_MOND_FREQ:
+    {
+        U8 monitorIndex = menuIndex == S_MONC_FREQ ? 0U : 1U;
+        U32 frequency = g_inputbuf.len != 0 ?
+                            g_menuInfo.inputVal :
+                            g_menuInfo.selectedItem;
+        if (CheckFreqInRange(frequency) == TRUE)
+        {
+            g_monitorConfig.frequency[monitorIndex] = frequency;
+            Radio_MonitorConfigRefresh();
+        }
+        else
+        {
+            Menu_DisplayFreqError();
+        }
+        break;
+    }
     case S_MDF1:
         g_radioInform.channleDisA = g_menuInfo.selectedItem;
         break;
@@ -1272,9 +1358,19 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         g_radioInform.rtone = g_menuInfo.selectedItem;
         break;
     case S_STEP:
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep = g_menuInfo.selectedItem;
-        g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].STEP = g_menuInfo.selectedItem;
-        Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            Radio_SetMonitorFrequencyStep(DualStandbyGetPriorityTxIndex(),
+                                          (U8)g_menuInfo.selectedItem);
+        }
+        else
+        {
+            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep =
+                g_menuInfo.selectedItem;
+            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].STEP =
+                g_menuInfo.selectedItem;
+            Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
+        }
         break;
     case S_TAIL:
         g_radioInform.tailSwitch = g_menuInfo.selectedItem;

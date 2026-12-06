@@ -4,6 +4,9 @@ STR_SCAN g_scanInfo;
 
 void ScanNextChannel(void)
 {
+    U8 monitorIndex;
+    STR_CH_VFO_INFO *source;
+
     if (g_scanInfo.scanTime)
     {
         return;
@@ -11,13 +14,24 @@ void ScanNextChannel(void)
 
     Rfic_SetAfout(OFF);
     SpeakerSwitch(OFF);
+    monitorIndex = Radio_GetOperationMonitorIndex();
+    source = Radio_GetMonitorChannel(monitorIndex);
+    if (source == NULL)
+    {
+        ScanOff();
+        return;
+    }
 
     if (g_scanInfo.direction == SCAN_UP)
     {
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+        if (source->chVfoMode == CHAN_MODE)
         {
             ChannelUp(1, 0);
-            DisplayChannelNum(g_ChannelVfoInfo.currentChannelNum, g_ChannelVfoInfo.switchAB);
+            if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+            {
+                DisplayChannelNum(g_ChannelVfoInfo.currentChannelNum,
+                                  g_ChannelVfoInfo.switchAB);
+            }
         }
         else
         {
@@ -26,11 +40,14 @@ void ScanNextChannel(void)
     }
     else
     {
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+        if (source->chVfoMode == CHAN_MODE)
         {
             ChannelDown(1, 0);
-            DisplayChannelNum(g_ChannelVfoInfo.currentChannelNum,
-                g_ChannelVfoInfo.switchAB);
+            if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+            {
+                DisplayChannelNum(g_ChannelVfoInfo.currentChannelNum,
+                                  g_ChannelVfoInfo.switchAB);
+            }
         }
         else
         {
@@ -46,10 +63,15 @@ void ScanNextChannel(void)
 
 extern void ScanStart(void)
 {
-    DualStandbyWorkOFF();
-    LCD_BackLightSetOn();
+    U8 monitorIndex = Radio_GetOperationMonitorIndex();
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    if (source == NULL)
+    {
+        BeepOut(BEEP_ERROR);
+        return;
+    }
+    if (source->chVfoMode == CHAN_MODE)
     { // 
         if (g_ChannelVfoInfo.haveScan == 0)
         {
@@ -57,6 +79,19 @@ extern void ScanStart(void)
             return;
         }
     }
+    DualStandbyWorkOFF();
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        source = Radio_GetMonitorChannel(monitorIndex);
+        if (source == NULL)
+        {
+            BeepOut(BEEP_ERROR);
+            return;
+        }
+        g_CurrentVfo = source;
+        Radio_SetBandFlagForFrequency(source->rx->frequency);
+    }
+    LCD_BackLightSetOn();
     ResetInputBuf();
     g_sysRunPara.sysRunMode = MODE_SCAN;
     g_scanInfo.state = SCANNING;
@@ -71,9 +106,18 @@ extern void ScanStart(void)
 
 extern void ScanOff(void)
 {
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        VfoFreqSave();
+        ChannelNumChangeRead(0, 1);
+    }
     g_scanInfo.state = SCAN_IDLE;
     g_scanInfo.scanTime = 0;
     g_sysRunPara.sysRunMode = MODE_MAIN;
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        DualChannelSwitch2Main();
+    }
     g_rfRxState = RX_READY;
 
     DisplayRadioHome();
@@ -164,9 +208,17 @@ extern void ScanTask(void)
 
         break;
     case SCAN_STOP:
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            VfoFreqSave();
+        }
         g_scanInfo.state = SCAN_IDLE;
         g_scanInfo.scanTime = 0;
         g_sysRunPara.sysRunMode = MODE_MAIN;
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            DualChannelSwitch2Main();
+        }
         g_rfRxState = RX_READY;
         ChannelNumChangeRead(0, 1);
         sqCnt = 0;

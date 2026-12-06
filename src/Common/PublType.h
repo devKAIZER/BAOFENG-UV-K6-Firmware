@@ -54,6 +54,15 @@ bool;
 
 enum{KEY_CLICKED=0,KEY_LONG,KEY_CONTINUE};
 
+enum
+{
+    MONITOR_MODE_SINGLE = 0,
+    MONITOR_MODE_DUAL,
+    MONITOR_MODE_TRI,
+    MONITOR_MODE_QUAD,
+    MONITOR_MODE_COUNT
+};
+
 typedef union 
 {
     U32 dest;
@@ -332,7 +341,7 @@ typedef struct
     U8   saveLevel;       //             0:       1: 1:1     2: 1:2     3: 1:3    4: 1:4
     U8   voxLevel;        //VOX          0: 1~ 9
     U8   autoBack;        //ABR          0-5s                
-    U8   dualRxFlag;      //TDR          0:       1:   (: 0: 1: A+B 2: A+C 3: B+C)  
+    U8   dualRxFlag;      //Legacy TDR byte: MONITOR_MODE_* selection
     U8   totLevel;        //TOT        0-18015:0 1 2 3 .... 12 0      
     U8   beepsSwitch;     //BEEP           0:       1:  
     U8   voiceSw;         //VOICE    0:       1: 
@@ -395,6 +404,15 @@ typedef struct
     U8   pwrPassword[3];  //6,60
 
 }STR_RADIOINFORM;  
+
+typedef struct
+{
+    U8  valid;
+    U8  sourceMode[2];
+    U16 channelNum[2];
+    U32 frequency[2];
+    U8  step[2];
+} STR_MONITOR_CONFIG;
 
 /*----------------------------------------------------------------------------------------------------------
 

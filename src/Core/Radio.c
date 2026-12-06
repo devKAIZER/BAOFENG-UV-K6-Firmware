@@ -8,6 +8,19 @@ const U8 MOD_LIST[10] = {0,25,50,75,100,0,25,50,75,25};
 #define AIRBAND_MIN_FREQ     10800000UL
 #define AIRBAND_MAX_FREQ     13600000UL
 
+static STR_CH_VFO_INFO monitorVfoInfo[2];
+static Boolean monitorAvailable[2];
+
+extern U8 Radio_GetOperationMonitorIndex(void)
+{
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        return DualStandbyGetPriorityTxIndex();
+    }
+
+    return g_ChannelVfoInfo.switchAB;
+}
+
 static Boolean Radio_GetVfoBandLimits(U8 band, U32 *minFreq, U32 *maxFreq)
 {
     switch (band)
@@ -45,7 +58,8 @@ static Boolean Radio_GetVfoBandLimits(U8 band, U32 *minFreq, U32 *maxFreq)
 
 static U8 Radio_GetVfoBandForFrequency(U32 freq);
 
-static Boolean Radio_GetVfoTuneLimits(Boolean isScan, U32 *minFreq, U32 *maxFreq)
+static Boolean Radio_GetVfoTuneLimits(Boolean isScan, U32 frequency,
+                                      U32 *minFreq, U32 *maxFreq)
 {
     U8 band;
 
@@ -55,7 +69,7 @@ static Boolean Radio_GetVfoTuneLimits(Boolean isScan, U32 *minFreq, U32 *maxFreq
     }
     else
     {
-        band = Radio_GetVfoBandForFrequency(g_CurrentVfo->freqRx.frequency);
+        band = Radio_GetVfoBandForFrequency(frequency);
     }
 
     return Radio_GetVfoBandLimits(band, minFreq, maxFreq);
@@ -85,16 +99,11 @@ static U8 Radio_GetVfoBandForFrequency(U32 freq)
     return VFO_BAND_VHF;
 }
 
-void Radio_UpdateVfoBandFlag(void)
+void Radio_SetBandFlagForFrequency(U32 frequency)
 {
     U8 band;
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode != VFO_MODE)
-    {
-        return;
-    }
-
-    band = Radio_GetVfoBandForFrequency(g_CurrentVfo->freqRx.frequency);
+    band = Radio_GetVfoBandForFrequency(frequency);
     if (band == VFO_BAND_AIRBAND)
     {
         g_ChannelVfoInfo.BandFlag = FREQ_BAND_AM;
@@ -115,6 +124,16 @@ void Radio_UpdateVfoBandFlag(void)
     {
         g_ChannelVfoInfo.BandFlag = FREQ_BAND_VHF;
     }
+}
+
+void Radio_UpdateVfoBandFlag(void)
+{
+    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode != VFO_MODE)
+    {
+        return;
+    }
+
+    Radio_SetBandFlagForFrequency(g_CurrentVfo->freqRx.frequency);
 }
 
 Boolean Radio_SetVfoScanBand(U8 band)
@@ -188,6 +207,10 @@ extern void RadioConfig_Init(void)
 {
     Flash_ReadSystemRunData();
     Flash_ReadRadioImfosData();
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_COUNT)
+    {
+        g_radioInform.dualRxFlag = 0;
+    }
     Flash_ReadDebugImfosData();
     DtmfInfoInit();
     Flash_ReadFmData();
@@ -396,8 +419,107 @@ extern void ChannelCheckActiveAll(void)
     }
 }
 
+static U16 Radio_GetMonitorMemoryChannel(U8 monitorIndex)
+{
+    if (monitorIndex < 2U)
+    {
+        return g_ChannelVfoInfo.channelNum[monitorIndex];
+    }
+
+    return g_monitorConfig.channelNum[monitorIndex - 2U];
+}
+
+static void Radio_SetMonitorMemoryChannel(U8 monitorIndex, U16 channelNum)
+{
+    if (monitorIndex < 2U)
+    {
+        g_ChannelVfoInfo.channelNum[monitorIndex] = channelNum;
+        if (monitorIndex == g_ChannelVfoInfo.switchAB)
+        {
+            g_ChannelVfoInfo.currentChannelNum = channelNum;
+        }
+        ChannleVfoDataInit(monitorIndex, 1);
+    }
+    else
+    {
+        g_monitorConfig.channelNum[monitorIndex - 2U] = channelNum;
+        Radio_MonitorConfigRefresh();
+    }
+}
+
+static void Radio_MonitorChannelChanged(U8 monitorIndex, U8 isScan,
+                                        U8 broadcast)
+{
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
+
+    if (source == NULL)
+    {
+        return;
+    }
+
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+    {
+        g_CurrentVfo = source;
+        Radio_UpdateVfoBandFlag();
+        RxReset();
+    }
+    else if (g_sysRunPara.sysRunMode == MODE_SCAN ||
+             (dualStandby.dualOnFlag != OFF &&
+              dualStandby.monitorIndex == monitorIndex))
+    {
+        g_CurrentVfo = source;
+        Radio_SetBandFlagForFrequency(source->rx->frequency);
+        RxReset();
+    }
+
+    if (isScan == 0)
+    {
+        if (monitorIndex < 2U)
+        {
+            Flash_SaveSystemRunData();
+        }
+        else
+        {
+            Flash_SaveRadioImfosData();
+        }
+        if (broadcast == 0)
+        {
+            Audio_PlayChanNum(Radio_GetMonitorMemoryChannel(monitorIndex) + 1U);
+        }
+    }
+
+    DisplayHomePage();
+    DtmfClrMatchTimer();
+}
+
 void ChannelNumChangeRead(U8  isScan,U8  isTypeIn)
 {
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        U8 monitorIndex = Radio_GetOperationMonitorIndex();
+        STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
+
+        if (isTypeIn)
+        {
+            ResetInputBuf();
+        }
+        if (source != NULL && source->chVfoMode == CHAN_MODE)
+        {
+            if (isScan == 0)
+            {
+                if (monitorIndex < 2U)
+                {
+                    Flash_SaveSystemRunData();
+                }
+                else
+                {
+                    Flash_SaveRadioImfosData();
+                }
+            }
+        }
+        return;
+    }
+
     g_ChannelVfoInfo.channelNum[g_ChannelVfoInfo.switchAB] = g_ChannelVfoInfo.currentChannelNum;
 
     if(isTypeIn)
@@ -420,6 +542,21 @@ void ChannelNumChangeRead(U8  isScan,U8  isTypeIn)
 
 extern void ChannelUp(U8  isScan, U8  brocast)
 {
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        U8 monitorIndex = Radio_GetOperationMonitorIndex();
+        U16 nextChannel = SeekActiveChannel_Up(
+            Radio_GetMonitorMemoryChannel(monitorIndex), isScan);
+
+        if (nextChannel == 0xFFFFU)
+        {
+            return;
+        }
+        Radio_SetMonitorMemoryChannel(monitorIndex, nextChannel);
+        Radio_MonitorChannelChanged(monitorIndex, isScan, brocast);
+        return;
+    }
+
     g_ChannelVfoInfo.currentChannelNum = SeekActiveChannel_Up(g_ChannelVfoInfo.currentChannelNum, isScan);
 
     if(g_ChannelVfoInfo.currentChannelNum == 0xFFFF)
@@ -434,6 +571,22 @@ extern void ChannelUp(U8  isScan, U8  brocast)
 
 extern void ChannelDown(U8  isScan, U8  brocast)
 {
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        U8 monitorIndex = Radio_GetOperationMonitorIndex();
+        U16 nextChannel = SeekActiveChannel_Down(
+            Radio_GetMonitorMemoryChannel(monitorIndex), isScan);
+
+        if (nextChannel == 0xFFFFU)
+        {
+            return;
+        }
+        g_ChannelVfoInfo.currentChannelNum = nextChannel;
+        Radio_SetMonitorMemoryChannel(monitorIndex, nextChannel);
+        Radio_MonitorChannelChanged(monitorIndex, isScan, brocast);
+        return;
+    }
+
     g_ChannelVfoInfo.currentChannelNum = SeekActiveChannel_Down(g_ChannelVfoInfo.currentChannelNum, isScan);
 
     if(g_ChannelVfoInfo.currentChannelNum == 0xFFFF)
@@ -466,6 +619,51 @@ extern void ChannelNumTypeIn(STR_INPUTBOX *input)
 
     if(input->len == 3)
     {
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            U8 monitorIndex = Radio_GetOperationMonitorIndex();
+            U16 requestedNumber;
+            U16 requestedChannel;
+            U16 previousChannel;
+            STR_CH_VFO_INFO *source;
+
+            input->buf[input->len] = 0;
+            requestedNumber = (U16)atoi(input->buf);
+            previousChannel = Radio_GetMonitorMemoryChannel(monitorIndex);
+
+            if (requestedNumber == 0U || requestedNumber > 999U)
+            {
+                BeepOut(BEEP_NULL);
+                ResetInputBuf();
+                DisplayHomePage();
+                return;
+            }
+
+            requestedChannel = requestedNumber - 1U;
+            if (!CheckChannelActive(requestedChannel, 0))
+            {
+                BeepOut(BEEP_NULL);
+                ResetInputBuf();
+                DisplayHomePage();
+                return;
+            }
+
+            Radio_SetMonitorMemoryChannel(monitorIndex, requestedChannel);
+            source = Radio_GetMonitorChannel(monitorIndex);
+            if (source == NULL || source->chVfoMode != CHAN_MODE)
+            {
+                Radio_SetMonitorMemoryChannel(monitorIndex, previousChannel);
+                BeepOut(BEEP_ERROR);
+                ResetInputBuf();
+                DisplayHomePage();
+                return;
+            }
+
+            ResetInputBuf();
+            Radio_MonitorChannelChanged(monitorIndex, 0, 1);
+            return;
+        }
+
         DualStandbyWorkOFF();
 
         input->buf[input->len] = 0;
@@ -514,20 +712,32 @@ extern U8  GetCurWorkBand(U16 freq)
     return 0;
 }
 
-extern void CalculateVfoTxFreq(void)
+static void Radio_CalculateVfoTxFreqForIndex(U8 monitorIndex)
 {
-    if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqDir == 1)
+    STR_CH_VFO_INFO *vfo = Radio_GetMonitorChannel(monitorIndex);
+
+    if (vfo == NULL)
     {
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency + g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqOffset;
+        return;
     }
-    else if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqDir == 2)
+
+    if (vfo->freqDir == 1)
     {
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency - g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqOffset;
+        vfo->freqTx.frequency = vfo->freqRx.frequency + vfo->freqOffset;
+    }
+    else if (vfo->freqDir == 2)
+    {
+        vfo->freqTx.frequency = vfo->freqRx.frequency - vfo->freqOffset;
     }
     else
     {
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency;
+        vfo->freqTx.frequency = vfo->freqRx.frequency;
     }
+}
+
+extern void CalculateVfoTxFreq(void)
+{
+    Radio_CalculateVfoTxFreqForIndex(Radio_GetOperationMonitorIndex());
 }
 
 extern void Radio_SynchronizeFrequencyPair(U8 flagAB)
@@ -582,117 +792,147 @@ extern void Radio_SynchronizeFrequencyPair(U8 flagAB)
         (chVfo->freqDir << 5);
 }
 
-extern void VfoFreqSave(void)
+static void Radio_VfoFreqSaveForIndex(U8 monitorIndex)
 {
+    STR_CH_VFO_INFO *vfo;
     U8  *buf;
     U32 tempFreq;
 
-    buf = g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].freq;
-    if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].reverseFlag) 
+    vfo = Radio_GetMonitorChannel(monitorIndex);
+    if (vfo == NULL || vfo->chVfoMode != VFO_MODE)
     {
-        tempFreq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency;
+        return;
+    }
+
+    if (monitorIndex >= 2U)
+    {
+        g_monitorConfig.frequency[monitorIndex - 2U] = vfo->freqRx.frequency;
+        Flash_SaveRadioImfosData();
+        return;
+    }
+
+    buf = g_ChannelVfoInfo.vfoInfo[monitorIndex].freq;
+    if (vfo->reverseFlag)
+    {
+        tempFreq = vfo->freqTx.frequency;
     }
     else
     {
-        tempFreq = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency;
+        tempFreq = vfo->freqRx.frequency;
     }
 
     VfoFrequency2Buf(tempFreq,buf,8);
 
-    Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
+    Flash_SaveVfoData(monitorIndex);
 }
 
-extern void VfoFreqUp(U8  isScan)
+extern void VfoFreqSave(void)
 {
+    Radio_VfoFreqSaveForIndex(Radio_GetOperationMonitorIndex());
+}
+
+static void Radio_MonitorVfoFreqStep(U8 monitorIndex, U8 isScan, U8 stepUp)
+{
+    STR_CH_VFO_INFO *vfo;
     U32 minFreq;
     U32 maxFreq;
     U32 freq;
     U32 step;
 
-    Radio_ReverseOff();
-
-    if (!Radio_GetVfoTuneLimits(isScan, &minFreq, &maxFreq))
+    vfo = Radio_GetMonitorChannel(monitorIndex);
+    if (vfo == NULL || vfo->chVfoMode != VFO_MODE)
     {
         return;
     }
 
-    freq = g_CurrentVfo->freqRx.frequency;
-    step = stepList[g_CurrentVfo->freqStep];
-    if ((freq < minFreq) || (freq >= maxFreq))
+    Radio_ReverseOff();
+
+    if (!Radio_GetVfoTuneLimits(isScan, vfo->freqRx.frequency,
+                                &minFreq, &maxFreq))
     {
-        freq = minFreq;
+        return;
     }
-    else
+
+    freq = vfo->freqRx.frequency;
+    step = stepList[vfo->freqStep < 9U ? vfo->freqStep : 0U];
+    if (stepUp)
     {
-        freq += step;
-        if (freq >= maxFreq)
+        if ((freq < minFreq) || (freq >= maxFreq))
         {
             freq = minFreq;
         }
-    }
-    g_CurrentVfo->freqRx.frequency = freq;
-    Radio_UpdateVfoBandFlag();
-
-    CalculateVfoTxFreq();
-
-    VfoFreqSave();
-    RxReset();
-
-    //
-    DisplayRadioHome();
-
-    DtmfClrMatchTimer();
-}
-
-extern void VfoFreqDown(U8  isScan)
-{
-    U32 minFreq;
-    U32 maxFreq;
-    U32 freq;
-    U32 step;
-
-    Radio_ReverseOff();
-
-    if (!Radio_GetVfoTuneLimits(isScan, &minFreq, &maxFreq))
-    {
-        return;
-    }
-
-    freq = g_CurrentVfo->freqRx.frequency;
-    step = stepList[g_CurrentVfo->freqStep];
-    if ((freq < minFreq) || (freq >= maxFreq))
-    {
-        freq = minFreq;
-    }
-    else if (freq < (minFreq + step))
-    {
-        freq = maxFreq - step;
+        else
+        {
+            freq += step;
+            if (freq >= maxFreq)
+            {
+                freq = minFreq;
+            }
+        }
     }
     else
     {
-        freq -= step;
+        if ((freq < minFreq) || (freq >= maxFreq))
+        {
+            freq = minFreq;
+        }
+        else if (freq < (minFreq + step))
+        {
+            freq = maxFreq - step;
+        }
+        else
+        {
+            freq -= step;
+        }
     }
-    g_CurrentVfo->freqRx.frequency = freq;
-    Radio_UpdateVfoBandFlag();
 
-    CalculateVfoTxFreq();
+    vfo->freqRx.frequency = freq;
+    Radio_CalculateVfoTxFreqForIndex(monitorIndex);
+    if (isScan == 0 || monitorIndex < 2U)
+    {
+        Radio_VfoFreqSaveForIndex(monitorIndex);
+    }
 
-    VfoFreqSave();
-    RxReset(); 
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI ||
+        g_sysRunPara.sysRunMode == MODE_SCAN ||
+        (dualStandby.dualOnFlag != OFF &&
+         dualStandby.monitorIndex == monitorIndex))
+    {
+        g_CurrentVfo = vfo;
+        Radio_SetBandFlagForFrequency(vfo->freqRx.frequency);
+        RxReset();
+    }
 
-    //
     DisplayRadioHome();
-
     DtmfClrMatchTimer();
+}
+
+extern void VfoFreqUp(U8 isScan)
+{
+    Radio_MonitorVfoFreqStep(Radio_GetOperationMonitorIndex(), isScan, TRUE);
+}
+
+extern void VfoFreqDown(U8 isScan)
+{
+    Radio_MonitorVfoFreqStep(Radio_GetOperationMonitorIndex(), isScan, FALSE);
 }
 
 extern void VfoFreqTypeIn(STR_INPUTBOX *input)
 {
+    U8 monitorIndex;
+    STR_CH_VFO_INFO *vfo;
     U32 tempFreq;
     U8  temp;
     U8  i;
 
-    Radio_ReverseOff();  
+    monitorIndex = Radio_GetOperationMonitorIndex();
+    vfo = Radio_GetMonitorChannel(monitorIndex);
+    if (vfo == NULL || vfo->chVfoMode != VFO_MODE)
+    {
+        return;
+    }
+
+    Radio_ReverseOff();
 
     if(input->len == 1)
     {
@@ -721,8 +961,10 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
 
     if(input->len == 6)
     {
-        //
-        DualStandbyWorkOFF();
+        if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+        {
+            DualStandbyWorkOFF();
+        }
 
         input->buf[input->len] = 0;
         //tempFreq = atol(input->buf);
@@ -748,21 +990,25 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
 
         if(CheckFreqInRange(tempFreq))
         {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency = tempFreq;
-            Radio_UpdateVfoBandFlag();
-            //
-            CalculateVfoTxFreq();
-
-            VfoFreqSave();
+            vfo->freqRx.frequency = tempFreq;
+            Radio_CalculateVfoTxFreqForIndex(monitorIndex);
+            Radio_VfoFreqSaveForIndex(monitorIndex);
         }
         else
         {
             VoiceBroadcastWithBeepLock(vo_Cancel,BEEP_EXITMENU);
         }
-        RxReset();
 
-        //
-        DisplayRadioHome();
+        if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI ||
+            (dualStandby.dualOnFlag != OFF &&
+             dualStandby.monitorIndex == monitorIndex))
+        {
+            g_CurrentVfo = vfo;
+            Radio_SetBandFlagForFrequency(vfo->freqRx.frequency);
+            RxReset();
+        }
+
+        DisplayHomePage();
 
         DtmfClrMatchTimer();
     }
@@ -770,6 +1016,83 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
 
 extern void Radio_SwitchChannelOrVfo(void)
 {
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        U8 monitorIndex = DualStandbyGetPriorityTxIndex();
+        STR_CH_VFO_INFO *source;
+
+        if (monitorIndex < 2)
+        {
+            if (g_ChannelVfoInfo.chVfoInfo[monitorIndex].chVfoMode == VFO_MODE &&
+                (g_ChannelVfoInfo.channelNum[monitorIndex] >= 999U ||
+                 !CheckChannelActive(g_ChannelVfoInfo.channelNum[monitorIndex], 0)))
+            {
+                BeepOut(BEEP_ERROR);
+                return;
+            }
+
+            g_ChannelVfoInfo.chVfoInfo[monitorIndex].chVfoMode =
+                g_ChannelVfoInfo.chVfoInfo[monitorIndex].chVfoMode == VFO_MODE ?
+                    CHAN_MODE : VFO_MODE;
+            if (monitorIndex == 0)
+            {
+                g_radioInform.chOrVfoMode.Bit.chVofA =
+                    g_ChannelVfoInfo.chVfoInfo[monitorIndex].chVfoMode;
+            }
+            else
+            {
+                g_radioInform.chOrVfoMode.Bit.chVofB =
+                    g_ChannelVfoInfo.chVfoInfo[monitorIndex].chVfoMode;
+            }
+            ChannleVfoDataInit(monitorIndex, 1);
+            source = &g_ChannelVfoInfo.chVfoInfo[monitorIndex];
+        }
+        else
+        {
+            U8 configIndex = (U8)(monitorIndex - 2U);
+            U8 previousMode = g_monitorConfig.sourceMode[configIndex];
+
+            if (previousMode == VFO_MODE &&
+                (g_monitorConfig.channelNum[configIndex] >= 999U ||
+                 !CheckChannelActive(g_monitorConfig.channelNum[configIndex], 0)))
+            {
+                BeepOut(BEEP_ERROR);
+                return;
+            }
+
+            g_monitorConfig.sourceMode[configIndex] =
+                previousMode == VFO_MODE ? CHAN_MODE : VFO_MODE;
+            Radio_MonitorConfigRefresh();
+            source = Radio_GetMonitorChannel(monitorIndex);
+            if (source == NULL)
+            {
+                g_monitorConfig.sourceMode[configIndex] = previousMode;
+                Radio_MonitorConfigRefresh();
+                BeepOut(BEEP_ERROR);
+                return;
+            }
+            Flash_SaveRadioImfosData();
+        }
+
+        if (dualStandby.dualOnFlag != OFF &&
+            dualStandby.monitorIndex == monitorIndex)
+        {
+            g_CurrentVfo = source;
+            Radio_SetBandFlagForFrequency(source->rx->frequency);
+            RxReset();
+        }
+        DisplayHomePage();
+        if (source->chVfoMode == VFO_MODE)
+        {
+            Audio_PlayVoice(vo_Freqmode);
+        }
+        else
+        {
+            Audio_PlayVoice(vo_Channelmode);
+        }
+        return;
+    }
+
     DualStandbyWorkOFF();
 
     if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
@@ -823,39 +1146,50 @@ extern void Radio_SwitchAOrB(void)
 
 extern void Radio_ReverseSwitch(void)
 {
+    U8 monitorIndex = Radio_GetOperationMonitorIndex();
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
     U8 reverse;
 
     ResetInputBuf();
-    DualStandbyWorkOFF();
-
-    if( g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqDir == 0 )
+    if (source == NULL)
     {
         BeepOut(BEEP_ERROR);
         return;
     }
 
-    reverse = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].reverseFlag;
-    if(CheckFreqInRange(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency) == TRUE)
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
     {
-        reverse = (reverse + 1)%3;
+        DualStandbyWorkOFF();
+    }
+
+    if (source->freqDir == 0)
+    {
+        BeepOut(BEEP_ERROR);
+        return;
+    }
+
+    reverse = source->reverseFlag;
+    if (CheckFreqInRange(source->freqTx.frequency) == TRUE)
+    {
+        reverse = (U8)((reverse + 1U) % 3U);
         BeepOut(BEEP_FASTSW);
 
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].reverseFlag = reverse;   
+        source->reverseFlag = reverse;
 
-        if(reverse == 1)
+        if (reverse == 1U)
         {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].rx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx;
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].tx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx;
+            source->rx = &source->freqTx;
+            source->tx = &source->freqRx;
         }
-        else if(reverse == 2)
+        else if (reverse == 2U)
         {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].rx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx;
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].tx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx;
+            source->rx = &source->freqRx;
+            source->tx = &source->freqRx;
         }
         else
         {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].rx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx;
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].tx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx;
+            source->rx = &source->freqRx;
+            source->tx = &source->freqTx;
         }
     }
     else
@@ -863,15 +1197,29 @@ extern void Radio_ReverseSwitch(void)
         Radio_ReverseOff(); 
         BeepOut(BEEP_NULL);
     }
-    RxReset();
+
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI ||
+        (dualStandby.dualOnFlag != OFF &&
+         dualStandby.monitorIndex == monitorIndex))
+    {
+        g_CurrentVfo = source;
+        Radio_SetBandFlagForFrequency(source->rx->frequency);
+        RxReset();
+    }
     DisplayHomePage();
 }
 
 extern void Radio_ReverseOff(void)
 {
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].reverseFlag = 0;     
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].rx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx;
-    g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].tx = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx;
+    STR_CH_VFO_INFO *vfo = Radio_GetMonitorChannel(
+        Radio_GetOperationMonitorIndex());
+
+    if (vfo != NULL)
+    {
+        vfo->reverseFlag = 0;
+        vfo->rx = &vfo->freqRx;
+        vfo->tx = &vfo->freqTx;
+    }
 }
 
 U32 VfoFreqCalculate(U8 *buf)
@@ -1021,5 +1369,223 @@ extern void RadioVfoInfo_Init(void)
     ChannleVfoDataInit(1,1);
     g_CurrentVfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
     Radio_InitBandControls();
+    Radio_MonitorConfigInit();
+    dualStandby.priorityTxIndex = g_ChannelVfoInfo.switchAB & 0x01U;
     DisplayHomePage();
+}
+
+static U32 Radio_GetDefaultMonitorFrequency(U8 vfoIndex)
+{
+    U32 frequency;
+
+    frequency = VfoFreqCalculate(g_ChannelVfoInfo.vfoInfo[vfoIndex].freq);
+    if (CheckFreqInRange(frequency) != TRUE)
+    {
+        frequency = g_ChannelVfoInfo.chVfoInfo[vfoIndex].freqRx.frequency;
+    }
+    if (CheckFreqInRange(frequency) != TRUE)
+    {
+        frequency = bandRang.bandFreq.freqVL;
+    }
+
+    return frequency;
+}
+
+static void Radio_InitMonitorVfo(U8 monitorIndex, U8 vfoIndex)
+{
+    STR_CH_VFO_INFO *monitor;
+    STR_VFOMODE *vfo;
+    U32 frequency;
+
+    monitor = &monitorVfoInfo[monitorIndex];
+    vfo = &g_ChannelVfoInfo.vfoInfo[vfoIndex];
+    frequency = g_monitorConfig.frequency[monitorIndex];
+    if (CheckFreqInRange(frequency) != TRUE)
+    {
+        frequency = Radio_GetDefaultMonitorFrequency(vfoIndex);
+        g_monitorConfig.frequency[monitorIndex] = frequency;
+    }
+
+    memset(monitor, 0, sizeof(*monitor));
+    monitor->chVfoMode = VFO_MODE;
+    monitor->freqRx.frequency = frequency;
+    monitor->freqRx.dcsCtsNum = vfo->rxDCSCTSNum;
+    monitor->freqRx.dcsCtsType = GetCTSDCSType(vfo->rxDCSCTSNum);
+    monitor->freqTx.frequency = frequency;
+    monitor->freqTx.dcsCtsNum = vfo->txDCSCTSNum;
+    monitor->freqTx.dcsCtsType = GetCTSDCSType(vfo->txDCSCTSNum);
+    monitor->wideNarrow = vfo->vfoFlag.Bit.b6;
+    monitor->txPower = vfo->txPower & 0x0FU;
+    monitor->fhssFlag = vfo->vfoFlag.Byte & 0x01U;
+    monitor->scarmble = (vfo->txPower & 0xF0U) >> 4;
+    monitor->busyLock = g_radioInform.txBusyLock;
+    monitor->dtmfgroup = vfo->dtmfgroup & 0x1FU;
+    monitor->freqStep = g_monitorConfig.step[monitorIndex];
+    monitor->rx = &monitor->freqRx;
+    monitor->tx = &monitor->freqTx;
+    monitorAvailable[monitorIndex] = TRUE;
+}
+
+static void Radio_InitMonitorMemory(U8 monitorIndex)
+{
+    STR_CH_VFO_INFO *monitor;
+    STR_CHANNEL channel;
+    U8 frequencyData[8];
+    U8 i;
+
+    monitor = &monitorVfoInfo[monitorIndex];
+    if (g_monitorConfig.channelNum[monitorIndex] >= 999U ||
+        CheckChannelActive(g_monitorConfig.channelNum[monitorIndex], 0) == FALSE)
+    {
+        monitorAvailable[monitorIndex] = FALSE;
+        return;
+    }
+
+    SpiFlash_ReadBytes((U32)g_monitorConfig.channelNum[monitorIndex] * CHAN_SIZE,
+                       (U8 *)&channel, sizeof(channel));
+    memcpy(frequencyData, &channel.rxFreq, sizeof(frequencyData));
+    for (i = 0; i < sizeof(frequencyData); i++)
+    {
+        frequencyData[i] = changeHexToInt(frequencyData[i]);
+    }
+
+    memset(monitor, 0, sizeof(*monitor));
+    SpiFlash_ReadBytes((U32)g_monitorConfig.channelNum[monitorIndex] * CHAN_SIZE +
+                           NAME_ADDR_SHIFT,
+                       monitor->channelName, NAME_SIZE);
+    monitor->channelName[NAME_SIZE] = '\0';
+    monitor->chVfoMode = CHAN_MODE;
+    for (i = 4; i > 0; i--)
+    {
+        monitor->freqRx.frequency =
+            (monitor->freqRx.frequency * 100U) + frequencyData[i - 1U];
+        monitor->freqTx.frequency =
+            (monitor->freqTx.frequency * 100U) + frequencyData[i + 3U];
+    }
+    if (CheckFreqInRange(monitor->freqRx.frequency) != TRUE)
+    {
+        monitorAvailable[monitorIndex] = FALSE;
+        return;
+    }
+
+    monitor->freqRx.dcsCtsNum = channel.rxDCSCTSNum;
+    monitor->freqRx.dcsCtsType = GetCTSDCSType(channel.rxDCSCTSNum);
+    monitor->freqTx.dcsCtsNum = channel.txDCSCTSNum;
+    monitor->freqTx.dcsCtsType = GetCTSDCSType(channel.txDCSCTSNum);
+    monitor->wideNarrow = channel.chFlag3.Bit.b6;
+    monitor->txPower = channel.txPower & 0x0FU;
+    monitor->fhssFlag = channel.chFlag3.Byte & 0x01U;
+    monitor->scarmble = (channel.txPower & 0xF0U) >> 4;
+    monitor->spMute = channel.chFlag3.Bit.spMute;
+    monitor->busyLock = channel.chFlag3.Bit.b3;
+    monitor->dtmfgroup = channel.dtmfgroup;
+    monitor->pttIdMode = channel.pttID;
+    monitor->freqStep = g_monitorConfig.step[monitorIndex];
+    monitor->rx = &monitor->freqRx;
+    monitor->tx = &monitor->freqTx;
+    monitorAvailable[monitorIndex] = TRUE;
+}
+
+void Radio_MonitorConfigRefresh(void)
+{
+    U8 i;
+
+    for (i = 0; i < 2; i++)
+    {
+        if (g_monitorConfig.sourceMode[i] == CHAN_MODE)
+        {
+            Radio_InitMonitorMemory(i);
+        }
+        else
+        {
+            g_monitorConfig.sourceMode[i] = VFO_MODE;
+            Radio_InitMonitorVfo(i, i);
+        }
+    }
+}
+
+void Radio_MonitorConfigInit(void)
+{
+    U8 i;
+
+    if (g_monitorConfig.valid == 0)
+    {
+        for (i = 0; i < 2; i++)
+        {
+            g_monitorConfig.sourceMode[i] = VFO_MODE;
+            g_monitorConfig.channelNum[i] = 0;
+            g_monitorConfig.frequency[i] = Radio_GetDefaultMonitorFrequency(i);
+            g_monitorConfig.step[i] = g_ChannelVfoInfo.vfoInfo[i].STEP;
+        }
+    }
+    else if (g_monitorConfig.valid == 1)
+    {
+        for (i = 0; i < 2; i++)
+        {
+            g_monitorConfig.step[i] = g_ChannelVfoInfo.vfoInfo[i].STEP;
+        }
+    }
+
+    for (i = 0; i < 2; i++)
+    {
+        if (g_monitorConfig.step[i] >= 9U)
+        {
+            g_monitorConfig.step[i] = g_ChannelVfoInfo.vfoInfo[i].STEP < 9U ?
+                                          g_ChannelVfoInfo.vfoInfo[i].STEP : 0U;
+        }
+    }
+
+    g_monitorConfig.valid = 2;
+    Radio_MonitorConfigRefresh();
+    Flash_SaveRadioImfosData();
+}
+
+STR_CH_VFO_INFO *Radio_GetMonitorChannel(U8 monitorIndex)
+{
+    if (monitorIndex < 2)
+    {
+        return &g_ChannelVfoInfo.chVfoInfo[monitorIndex];
+    }
+    if (monitorIndex < 4 && monitorAvailable[monitorIndex - 2U])
+    {
+        return &monitorVfoInfo[monitorIndex - 2U];
+    }
+
+    return NULL;
+}
+
+extern void Radio_SetMonitorFrequencyStep(U8 monitorIndex, U8 step)
+{
+    STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(monitorIndex);
+
+    if (source == NULL || step >= 9U)
+    {
+        return;
+    }
+
+    source->freqStep = step;
+    if (monitorIndex < 2U)
+    {
+        g_ChannelVfoInfo.vfoInfo[monitorIndex].STEP = step;
+        Flash_SaveVfoData(monitorIndex);
+    }
+    else
+    {
+        g_monitorConfig.step[monitorIndex - 2U] = step;
+        Flash_SaveRadioImfosData();
+    }
+}
+
+Boolean Radio_MonitorChannelAvailable(U8 monitorIndex)
+{
+    if (monitorIndex < 2)
+    {
+        return TRUE;
+    }
+    if (monitorIndex < 4)
+    {
+        return monitorAvailable[monitorIndex - 2U];
+    }
+
+    return FALSE;
 }

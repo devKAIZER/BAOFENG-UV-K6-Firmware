@@ -33,5 +33,12 @@ extern void ChannleVfoDataInit(U8 flagAB,U8 readFlag);
 extern void RadioVfoInfo_Init(void);
 extern void CalculateVfoTxFreq(void);
 extern void Radio_UpdateVfoBandFlag(void);
+extern void Radio_SetBandFlagForFrequency(U32 frequency);
 extern Boolean Radio_SetVfoScanBand(U8 band);
+extern void Radio_MonitorConfigInit(void);
+extern void Radio_MonitorConfigRefresh(void);
+extern STR_CH_VFO_INFO *Radio_GetMonitorChannel(U8 monitorIndex);
+extern Boolean Radio_MonitorChannelAvailable(U8 monitorIndex);
+extern U8 Radio_GetOperationMonitorIndex(void);
+extern void Radio_SetMonitorFrequencyStep(U8 monitorIndex, U8 step);
 #endif

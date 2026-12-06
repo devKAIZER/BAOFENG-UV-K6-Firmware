@@ -3,7 +3,8 @@
 
 extern void DisplayDtmfEditHome(void)
 {
-    if(g_ChannelVfoInfo.switchAB || (g_radioInform.dualRxFlag == 0))
+    if(g_ChannelVfoInfo.switchAB ||
+       (g_radioInform.dualRxFlag == MONITOR_MODE_SINGLE))
     {
         LCD_ClearArea(12, 0, 128,17);
         
@@ -30,7 +31,8 @@ extern void DisplayInputDtmf(void)
 
     buf[15] = 0;
 
-    if(g_ChannelVfoInfo.switchAB || (g_radioInform.dualRxFlag == 0))
+    if(g_ChannelVfoInfo.switchAB ||
+       (g_radioInform.dualRxFlag == MONITOR_MODE_SINGLE))
     {
         LCD_DisplayText(20,9,buf,FONTSIZE_16x16,LCD_DIS_NORMAL);
     }

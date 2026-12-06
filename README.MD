@@ -14,7 +14,7 @@ KZR Firmware includes several improvements and fixes to the original firmware, i
 
 * **S Meter + dBm Meter**
 
-  * Added an S Meter for receive signal strength in both Single Watch and Dual Watch layouts.
+  * Added an S Meter for receive signal strength in Single, Dual, Tri, and Quad Watch layouts.
   * Displays an approximate dBm estimate between the existing per-band S1/S9 RSSI thresholds, using the conventional -121/-73 dBm references. It is not calibrated to the handset.
   * Displays numeric endpoint estimates (-121 to -73) outside that range; the dBm field is blank before reception and `---` for invalid RSSI during reception.
 
@@ -49,6 +49,16 @@ KZR Firmware includes several improvements and fixes to the original firmware, i
 * **Redesigned Dual Watch UI**
 
   * Redesigned Watch interface for improved radio status monitoring.
+
+* **Multi-Watch Monitoring**
+
+  * Added Single, Dual-Watch, Tri-Watch, and Quad-Watch modes under the **Monitor** menu.
+  * Tri/Quad modes poll A, B, C, and D in order; the A/B function key advances the priority TX selection independently.
+  * Configure C and D as VFO or Memory from the appended Monitor C/D menu entries. Memory sources use an existing active memory channel; VFO receive frequencies and tuning steps are stored independently. C/D VFO tone, bandwidth, and power settings still use their corresponding A/B VFO profile; per-entry duplex-offset controls are not available.
+  * In Tri/Quad, the VFO/MR key switches the arrow-selected entry between VFO and Memory without changing its priority TX selection. A Memory switch is rejected when its channel assignment is unavailable.
+  * UP/DOWN, numeric frequency/channel entry, BAND, and scanning operate on the arrow-selected entry; memory scanning uses the existing scan list. VFO scan and tuning update that entry, and the final scan result is saved when scanning exits.
+  * During valid reception in Tri/Quad, `RX` marks only the entry currently opened by the receiver; the TX-priority arrow remains independent.
+  * Tri/Quad use one receiver sequentially, with roughly 100 ms idle dwell per source. The active source holds reception until squelch closes, and short transmissions on another source may be missed while it is not being polled. Transmit and scanning take priority; monitoring resumes afterward.
 
 * **Type Mismatch Fixes**
 

@@ -2,19 +2,98 @@
 
 STR_DUAL dualStandby;
 
+static U8 DualStandbyChannelCount(void)
+{
+    if (g_radioInform.dualRxFlag == MONITOR_MODE_TRI)
+    {
+        return 3;
+    }
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_QUAD)
+    {
+        return 4;
+    }
+    return 2;
+}
+
+extern U8 DualStandbyGetPriorityTxIndex(void)
+{
+    U8 count = DualStandbyChannelCount();
+
+    if (dualStandby.priorityTxIndex >= count ||
+        !Radio_MonitorChannelAvailable(dualStandby.priorityTxIndex))
+    {
+        dualStandby.priorityTxIndex = g_ChannelVfoInfo.switchAB & 0x01U;
+    }
+
+    return dualStandby.priorityTxIndex;
+}
+
+extern void DualStandbyMonitorModeChanged(U8 previousMode)
+{
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI &&
+        (previousMode < MONITOR_MODE_TRI ||
+         dualStandby.priorityTxIndex >= DualStandbyChannelCount() ||
+         !Radio_MonitorChannelAvailable(dualStandby.priorityTxIndex)))
+    {
+        dualStandby.priorityTxIndex = g_ChannelVfoInfo.switchAB & 0x01U;
+    }
+}
+
+static U8 DualStandbyNextAvailable(U8 current, U8 count)
+{
+    U8 i;
+    U8 candidate;
+
+    candidate = current;
+    for (i = 0; i < count; i++)
+    {
+        candidate = (U8)((candidate + 1U) % count);
+        if (Radio_MonitorChannelAvailable(candidate))
+        {
+            return candidate;
+        }
+    }
+    return current;
+}
+
+static void DualStandbySelectChannel(U8 monitorIndex)
+{
+    STR_CH_VFO_INFO *channel;
+
+    channel = Radio_GetMonitorChannel(monitorIndex);
+    if (channel == NULL)
+    {
+        return;
+    }
+
+    dualStandby.monitorIndex = monitorIndex;
+    dualStandby.dualRxFlag = (monitorIndex == g_ChannelVfoInfo.switchAB) ? OFF : ON;
+    g_ChannelVfoInfo.dualAB = monitorIndex & 0x01U;
+    g_CurrentVfo = channel;
+    Radio_SetBandFlagForFrequency(g_CurrentVfo->rx->frequency);
+    ResetSqlLevel();
+    DisplayDualWatchResetMeter();
+}
+
 extern void DualChannelSwitch2Main(void)
 {
     g_CurrentVfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
     g_ChannelVfoInfo.dualAB = g_ChannelVfoInfo.switchAB;
     dualStandby.dualRxFlag = OFF;
+    dualStandby.monitorIndex = g_ChannelVfoInfo.switchAB;
 }
 
 extern void DualStandbyWorkON(void)
 {
-    if ((g_radioInform.dualRxFlag == 1) && (alarmDat.alarmStates == 0))
+    if ((g_radioInform.dualRxFlag != MONITOR_MODE_SINGLE) &&
+        (alarmDat.alarmStates == 0))
     {
         dualStandby.dualOnFlag = ON;
         dualStandby.UpdateFalg = OFF;
+        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+        {
+            DualStandbySelectChannel(g_ChannelVfoInfo.switchAB);
+        }
     }
 }
 
@@ -31,6 +110,23 @@ extern void DualStandbyWorkOFF(void)
     // 
     dualStandby.dualOnFlag = OFF;
     g_rfRxState = RX_READY;
+}
+
+extern void DualStandbySelectPriorityTxChannel(void)
+{
+    STR_CH_VFO_INFO *channel;
+
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+    {
+        return;
+    }
+
+    channel = Radio_GetMonitorChannel(DualStandbyGetPriorityTxIndex());
+    if (channel != NULL)
+    {
+        g_CurrentVfo = channel;
+        Radio_SetBandFlagForFrequency(channel->tx->frequency);
+    }
 }
 
 extern void ResetDualRxTime(void)
@@ -61,19 +157,50 @@ extern void DualStandbyTask(void)
     { // 
         return;
     }
-    if (dualStandby.dualRxFlag == ON)
+    if (g_radioInform.dualRxFlag == MONITOR_MODE_DUAL)
     {
-        dualStandby.dualRxFlag = OFF;
-        g_ChannelVfoInfo.dualAB = g_ChannelVfoInfo.switchAB;
+        if (dualStandby.dualRxFlag == ON)
+        {
+            dualStandby.dualRxFlag = OFF;
+            g_ChannelVfoInfo.dualAB = g_ChannelVfoInfo.switchAB;
+        }
+        else
+        {
+            dualStandby.dualRxFlag = ON;
+            g_ChannelVfoInfo.dualAB = (g_ChannelVfoInfo.switchAB + 1U) & 1U;
+        }
+        dualStandby.monitorIndex = g_ChannelVfoInfo.dualAB;
+        g_CurrentVfo = Radio_GetMonitorChannel(dualStandby.monitorIndex);
     }
     else
     {
-        dualStandby.dualRxFlag = ON;
-        g_ChannelVfoInfo.dualAB = (g_ChannelVfoInfo.switchAB + 1) & 1;
+        U8 count = DualStandbyChannelCount();
+        U8 next = DualStandbyNextAvailable(dualStandby.monitorIndex, count);
+        DualStandbySelectChannel(next);
     }
-    g_CurrentVfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.dualAB];
     ResetSqlLevel();
-    DisplayDualWatchRxIndicator();
-    DisplayDualWatchResetMeter();
+    if (g_radioInform.dualRxFlag == MONITOR_MODE_DUAL)
+    {
+        DisplayDualWatchRxIndicator();
+        DisplayDualWatchResetMeter();
+    }
     g_rfRxState = RX_READY;
+}
+
+extern Boolean DualStandbyNextPriorityTxChannel(void)
+{
+    U8 count;
+    U8 next;
+
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI ||
+        g_sysRunPara.sysRunMode != MODE_MAIN)
+    {
+        return FALSE;
+    }
+
+    count = DualStandbyChannelCount();
+    next = DualStandbyNextAvailable(DualStandbyGetPriorityTxIndex(), count);
+    dualStandby.priorityTxIndex = next;
+    DisplayMonitorPriorityIndicator();
+    return TRUE;
 }

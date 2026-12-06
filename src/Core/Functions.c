@@ -82,10 +82,16 @@ extern void KeyLockFunSwitch(void)
 
 extern void DualModeFastSwitch(void)
 {
+    U8 previousMode;
+
     ResetInputBuf();
     DualStandbyWorkOFF();
 
-    g_radioInform.dualRxFlag = (g_radioInform.dualRxFlag + 1) % 3;
+    previousMode = g_radioInform.dualRxFlag;
+    g_radioInform.dualRxFlag =
+        (U8)((g_radioInform.dualRxFlag + 1U) % MONITOR_MODE_COUNT);
+    DualStandbyMonitorModeChanged(previousMode);
+    Flash_SaveRadioImfosData();
 
     DisplayHomePage();
 

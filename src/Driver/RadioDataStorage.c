@@ -120,11 +120,13 @@ extern void Flash_SaveRadioImfosData(void)
 {
     U8  addrOffset;
     U8  dataMap;
+    U8  i;
     U32 logicAddr;
     U16 checkSum,CheckSumRd;
+    U16 monitorChannel[2];
     U8  buf[96] = {0x00};//1+2+ = 94Byte + 2Byte(CheckSum)
                             // (84 - 16Byte) / 96 = 42  : 42
-    U8  cmpBuf[80];
+    U8  cmpBuf[94];
 
     //
     addrOffset = Flash_GetLogicAddrShift(RADIO_IMFOS_ADDR,6);
@@ -132,6 +134,25 @@ extern void Flash_SaveRadioImfosData(void)
     memcpy(buf, (U8  *)&g_radioInform.sqlLevel, sizeof(STR_RADIOINFORM));
     //
     memcpy(buf+64,powerOnMsg, 16);
+    if (g_monitorConfig.valid)
+    {
+        U8 monitorModes;
+
+        monitorModes = (U8)((g_monitorConfig.sourceMode[0] & 0x01U) |
+                            ((g_monitorConfig.sourceMode[1] & 0x01U) << 1));
+        for (i = 0; i < 2; i++)
+        {
+            U16 channel = g_monitorConfig.channelNum[i] < 999U ?
+                              g_monitorConfig.channelNum[i] : 0x03FFU;
+            U16 step = g_monitorConfig.step[i] < 9U ?
+                           g_monitorConfig.step[i] : 0U;
+            monitorChannel[i] = (U16)(channel | (step << 10));
+        }
+        buf[80] = 0x4E;
+        buf[81] = monitorModes;
+        memcpy(buf + 82, monitorChannel, sizeof(monitorChannel));
+        memcpy(buf + 86, g_monitorConfig.frequency, 8);
+    }
 
     //CRC
     checkSum = CRC_ValidationCalc(buf,94);
@@ -144,8 +165,8 @@ extern void Flash_SaveRadioImfosData(void)
         SpiFlash_ReadBytes(logicAddr+94, (U8  *)&CheckSumRd, 2);
         if(CheckSumRd == checkSum)
         {
-            SpiFlash_ReadBytes(logicAddr, cmpBuf, 80);
-            if(memcmp(cmpBuf,buf,80) == 0)
+            SpiFlash_ReadBytes(logicAddr, cmpBuf, 94);
+            if(memcmp(cmpBuf,buf,94) == 0)
             {//
                 return;
             }
@@ -186,6 +207,37 @@ extern void Flash_ReadRadioImfosData(void)
         {// 
             memcpy((U8  *)&g_radioInform.sqlLevel, buf, sizeof(STR_RADIOINFORM));
             memcpy(powerOnMsg, buf+64,16);
+            if (buf[80] == 0x4D || buf[80] == 0x4E)
+            {
+                U8 i;
+
+                g_monitorConfig.valid = buf[80] == 0x4E ? 2U : 1U;
+                g_monitorConfig.sourceMode[0] = (U8)(buf[81] & 0x01U);
+                g_monitorConfig.sourceMode[1] = (U8)((buf[81] >> 1) & 0x01U);
+                if (buf[80] == 0x4E)
+                {
+                    U16 monitorChannel[2];
+                    memcpy(monitorChannel, buf + 82, sizeof(monitorChannel));
+                    for (i = 0; i < 2; i++)
+                    {
+                        g_monitorConfig.channelNum[i] =
+                            (U16)(monitorChannel[i] & 0x03FFU);
+                        g_monitorConfig.step[i] =
+                            (U8)((monitorChannel[i] >> 10) & 0x0FU);
+                    }
+                }
+                else
+                {
+                    memcpy(g_monitorConfig.channelNum, buf + 82, 4);
+                    memset(g_monitorConfig.step, 0xFF,
+                           sizeof(g_monitorConfig.step));
+                }
+                memcpy(g_monitorConfig.frequency, buf + 86, 8);
+            }
+            else
+            {
+                g_monitorConfig.valid = 0;
+            }
             return;
         }
     }
