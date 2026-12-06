@@ -186,6 +186,40 @@ extern void VoxCheckTask(void)
     }
 }
 
+extern U8 Radio_TxPowerSanitize(U8 value)
+{
+    /* Stored encoding: 0 = High, 1 = Low, 2 = Mid. Anything else is
+       treated as High, the existing default. */
+    return (value <= 2) ? value : 0;
+}
+
+extern char Radio_TxPowerChar(U8 value)
+{
+    switch (Radio_TxPowerSanitize(value))
+    {
+    case 1:
+        return 'L';
+    case 2:
+        return 'M';
+    default:
+        return 'H';
+    }
+}
+
+/* Cycle order is L -> M -> H -> L, independent of the stored value. */
+extern U8 Radio_TxPowerNext(U8 current)
+{
+    switch (Radio_TxPowerSanitize(current))
+    {
+    case 1:                         /* Low  -> Mid  */
+        return 2;
+    case 2:                         /* Mid  -> High */
+        return 0;
+    default:                        /* High -> Low  */
+        return 1;
+    }
+}
+
 extern void Radio_TxPowerSWitch(void)
 {
     ResetInputBuf();
