@@ -39,6 +39,21 @@ extern U32 loadCtcssVal(U16 ctcss)
     return i;
 }
 
+/* The TX power submenu lists LOW, MID, HIGH as positions 0..2, while the
+   stored encoding is 0 = High, 1 = Low, 2 = Mid. These two convert in both
+   directions so the display order never has to match the stored order. */
+static U8 TxPowerToMenuItem(U8 storedValue)
+{
+    /* 0 -> 2, 1 -> 0, 2 -> 1 */
+    return (U8)((Radio_TxPowerSanitize(storedValue) + 2) % 3);
+}
+
+static U8 TxPowerFromMenuItem(U8 menuItem)
+{
+    /* 0 -> 1, 1 -> 2, 2 -> 0 */
+    return (U8)((menuItem + 1) % 3);
+}
+
 extern void Menu_GetSubItemPara(U8 menuIndex)
 {
     g_menuInfo.inputMode = MENU_ONE_SELECT;
@@ -122,8 +137,8 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_CurrentVfo->wideNarrow;
         break;
     case S_TXPR:
-        g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_CurrentVfo->txPower;
+        g_menuInfo.subMaxItem = 3;
+        g_menuInfo.selectedItem = TxPowerToMenuItem(g_CurrentVfo->txPower);
         break;
     case S_SPMUTE:
         g_menuInfo.subMaxItem = 2;
@@ -1123,16 +1138,23 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         }
         break;
     case S_TXPR:
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower = g_menuInfo.selectedItem;
+    {
+        /* selectedItem is the menu position (0 = LOW, 1 = MID, 2 = HIGH);
+           the stored value keeps the 0/1/2 encoding. The high nibble of the
+           saved byte is the scramble setting and must survive. */
+        U8 txPower = TxPowerFromMenuItem(g_menuInfo.selectedItem);
+
+        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower = txPower;
         if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
         {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txPower & 0x0f) | g_menuInfo.selectedItem;
+            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txPower & 0xF0) | txPower;
         }
         else
         {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower & 0x0f) | g_menuInfo.selectedItem;
+            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower & 0xF0) | txPower;
         }
         break;
+    }
     case S_SPMUTE:
         g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].spMute = g_menuInfo.selectedItem;
         if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)

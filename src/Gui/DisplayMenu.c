@@ -145,10 +145,13 @@ const String *BandEnStr[] =
         "NARROW",
 };
 
+/* Menu order: LOW, MID, HIGH. Indexed by g_menuInfo.selectedItem, which is
+   the menu position - not the stored 0/1/2 power value. */
 const String *TxPowerEnStr[] =
     {
-        "HIGH",
-        "LOW"};
+        "LOW",
+        "MID",
+        "HIGH"};
 
 const String *VfoStepStr[] =
     {
