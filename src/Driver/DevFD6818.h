@@ -26,6 +26,12 @@ typedef enum
 } SUBAUDIO_TYPE;
 
 /*****************************  *******************************/
+/* 0: squelch decided by the chip flag RFFLAG_SQ (upstream behaviour)
+   1: squelch decided by the software RSSI filter in Rfic_GetSQLinkState() */
+#ifndef SQL_USE_SOFTWARE
+    #define SQL_USE_SOFTWARE    0
+#endif
+
 #ifndef RFFLAG_SQ
     #define RFFLAG_SQ           (Rfic_ReadWord(0X0C) & BIT1)
 #endif

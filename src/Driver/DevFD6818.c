@@ -1514,22 +1514,16 @@ void Rfic_TxSingleTone_Off(void)
     Rfic_SetScramble(g_CurrentVfo->scarmble,freq);
 }
 
-extern Boolean Rfic_GetSQLinkState(void)
+static void Rfic_UpdateSignalFilter(void)
 {
     U16 rssi;
-
-    //0
-    if(g_radioInform.sqlLevel == 0)
-    {
-        return TRUE;
-    }
 
     rssi = Rfic_GetRssiVal();
     if(rssi == 0)
     {
         sqlRssiValid = 0;
         sqlOpen = 0;
-        return FALSE;
+        return;
     }
 
     if(sqlRssiValid == 0)
@@ -1540,6 +1534,26 @@ extern Boolean Rfic_GetSQLinkState(void)
     else
     {
         sqlRssiEma = (U16)(((U32)sqlRssiEma * 3U + rssi) / 4U);
+    }
+}
+
+extern Boolean Rfic_GetSQLinkState(void)
+{
+    /* The filter is updated on every call, whatever the squelch level and
+       whatever SQL_USE_SOFTWARE says, otherwise the S Meter / dBm Meter fed
+       by Rfic_GetSqlRssiVal() stops tracking. */
+    Rfic_UpdateSignalFilter();
+
+    //0
+    if(g_radioInform.sqlLevel == 0)
+    {
+        return TRUE;
+    }
+
+#if SQL_USE_SOFTWARE
+    if(sqlRssiValid == 0)
+    {
+        return FALSE;
     }
 
     if(sqlOpen == 0)
@@ -1555,6 +1569,14 @@ extern Boolean Rfic_GetSQLinkState(void)
     }
 
     return sqlOpen;
+#else
+    if(RFFLAG_SQ)
+    {
+        return TRUE;
+    }
+
+    return FALSE;
+#endif
 }
 
 void Rfic_FreqScan_Enable(void)
