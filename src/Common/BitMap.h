@@ -45,6 +45,7 @@ extern const U8 iconAM[];
 #define ICON_DTXPWR_SIZEY         7
 extern const U8 iconPowerH[];
 extern const U8 iconPowerL[];
+extern const U8 iconPowerM[];
 
 #define ICON_KILL_SIZEX           13
 #define ICON_KILL_SIZEY           7

@@ -45,7 +45,7 @@ static void DisplayDualWatchStatus(void)
     LCD_ClearArea(DW_STATUS_Y, 0, 108, 8);
     LCD_DisplayNumber(DW_STATUS_Y, 1, (U8 *)mode, LCD_DIS_NORMAL);
 
-    power[0] = vfo->txPower ? 'L' : 'H';
+    power[0] = Radio_TxPowerChar(vfo->txPower);
     power[1] = '\0';
     LCD_DisplayNumber(DW_STATUS_Y, 19, (U8 *)power, LCD_DIS_NORMAL);
 
@@ -274,9 +274,13 @@ extern void DisplayUpdateChFlag(U8 disAB)
         }
     }
 
-    if(g_ChannelVfoInfo.chVfoInfo[disAB].txPower)
+    if(g_ChannelVfoInfo.chVfoInfo[disAB].txPower == 1)
     {
         LCD_DisplayPicture(posY,46,ICON_DTXPWR_SIZEX,ICON_DTXPWR_SIZEY,iconPowerL,0);
+    }
+    else if(g_ChannelVfoInfo.chVfoInfo[disAB].txPower == 2)
+    {
+        LCD_DisplayPicture(posY,46,ICON_DTXPWR_SIZEX,ICON_DTXPWR_SIZEY,iconPowerM,0);
     }
     else
     {
@@ -1149,8 +1153,7 @@ static void DisplaySingleWatchHome(U8 tx, U8 signalLevel)
     SC5260_ClearArea(9, 0, 128, 55, 0);
     LCD_DisplayNumber(10, 2, (U8 *)"SW", LCD_DIS_NORMAL);
 
-    line[0] = g_CurrentVfo->txPower == 1 ? 'L' :
-              (g_CurrentVfo->txPower == 2 ? 'M' : 'H');
+    line[0] = Radio_TxPowerChar(g_CurrentVfo->txPower);
     line[1] = '\0';
     LCD_DisplayNumber(10, 116, (U8 *)line, LCD_DIS_NORMAL);
 
