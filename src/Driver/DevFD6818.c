@@ -38,9 +38,14 @@
 
 /*                                                              */
 
+/* Samples ignored after every ResetSqlFilter(): the receiver may not have
+   settled yet and the first reading must not seed the EMA low. */
+#define SQL_FILTER_SETTLE_SAMPLES 2
+
 static  U16  UINT_BUFF;
 static  S32  sqlRssiEma16;             /* smoothed RSSI, Q4 (value * 16) */
 static  U8   sqlRssiValid;
+static  U8   sqlRssiSettle;
 static  U8   sqlOpenThreshold;
 static  U8   sqlCloseThreshold;
 static  U8   sqlOpen;
@@ -49,6 +54,7 @@ static void ResetSqlFilter(void)
 {
     sqlRssiEma16 = 0;
     sqlRssiValid = 0;
+    sqlRssiSettle = SQL_FILTER_SETTLE_SAMPLES;
     sqlOpen = 0;
 }
 
@@ -1525,10 +1531,21 @@ static void Rfic_UpdateSignalFilter(void)
     U16 rssi;
 
     rssi = Rfic_GetRssiVal();
+
+    /* 0 is not a measurement: it must neither seed nor update the filter. */
     if(rssi == 0)
     {
         sqlRssiValid = 0;
         sqlOpen = 0;
+        return;
+    }
+
+    /* Just out of a reset (RX on, idle, TX, SQL setup, sleep): let the
+       receiver settle first. Rfic_GetSqlRssiVal() still returns the raw
+       value here, so the meter keeps showing something. */
+    if(sqlRssiSettle > 0)
+    {
+        sqlRssiSettle--;
         return;
     }
 

@@ -83,6 +83,47 @@ static U16 NewRead(void)
     return (U16)((ema16 + 8) >> 4);
 }
 
+/* ---------------------------------------------------------------------- */
+/* Whole filter: settle window (SQL_FILTER_SETTLE_SAMPLES = 2) + rssi == 0 */
+/* ---------------------------------------------------------------------- */
+
+static int mSettle;
+static int mValid;
+
+static void ModelReset(void)
+{
+    NewReset();
+    mValid = 0;
+    mSettle = 2;                        /* SQL_FILTER_SETTLE_SAMPLES */
+}
+
+/* Returns what Rfic_GetSqlRssiVal() returns for this sample. */
+static U16 ModelSample(U16 rssi)
+{
+    if (rssi == 0)
+    {
+        mValid = 0;                     /* invalid: no seed, no update */
+        return rssi;                    /* raw, meter keeps showing it */
+    }
+
+    if (mSettle > 0)
+    {
+        mSettle--;
+        return rssi;                    /* raw while settling: no blanking */
+    }
+
+    if (!mValid)
+    {
+        NewSeed(rssi);                  /* first valid sample seeds */
+        mValid = 1;
+    }
+    else
+    {
+        NewStep(rssi);
+    }
+    return mValid ? NewRead() : rssi;
+}
+
 /* Feed `count` samples of `rssi` and return the value the meter/gate sees. */
 static U16 RunNew(U16 seed, U16 rssi, int count)
 {
@@ -103,6 +144,14 @@ int main(void)
     int mismatches;
     int reachedAt;
     int overshoot;
+    U16 settleRaw1;
+    U16 settleRaw2;
+    U16 settled;
+    U16 zero1;
+    U16 zero2;
+    U16 lowRaw;
+    U16 afterLow;
+    U16 seeded;
     U16 last;
 
     /* 1. The old filter stalls 3 counts below a constant input of 73. */
@@ -164,6 +213,39 @@ int main(void)
     }
     check("gate value (open threshold 72)", (NewRead() >= 72) ? 1 : 0, 1);
     check("gate value (close threshold 71)", (NewRead() < 71) ? 1 : 0, 0);
+
+    /* 6. After a reset the first SQL_FILTER_SETTLE_SAMPLES valid samples are
+          returned raw, so the meter is never blanked while settling. */
+    ModelReset();
+    settleRaw1 = ModelSample(100);
+    settleRaw2 = ModelSample(73);
+    settled = ModelSample(73);
+    check("settle sample 1 returned raw", settleRaw1, 100);
+    check("settle sample 2 returned raw (EMA would be 93)", settleRaw2, 73);
+    check("first sample after settle seeds the EMA", settled, 73);
+
+    /* 7. rssi == 0 neither seeds nor counts as a settle sample, and a low
+          first reading after a reset cannot become the seed. */
+    ModelReset();
+    zero1 = ModelSample(0);
+    zero2 = ModelSample(0);
+    lowRaw = ModelSample(40);
+    afterLow = ModelSample(73);
+    seeded = ModelSample(73);
+    check("rssi 0 sample 1 (invalid)", zero1, 0);
+    check("rssi 0 sample 2 (invalid, no seed)", zero2, 0);
+    check("low sample returned raw during settle", lowRaw, 40);
+    check("still raw on the last settle sample", afterLow, 73);
+    check("seeded from the first valid sample", seeded, 73);
+
+    /* 8. Settle + Q4 still converges to a constant input. */
+    ModelReset();
+    (void)ModelSample(60);
+    for (i = 0; i < 500; i++)
+    {
+        (void)ModelSample(73);
+    }
+    check("settle + Q4 EMA, input 73", NewRead(), 73);
 
     if (failures)
     {
