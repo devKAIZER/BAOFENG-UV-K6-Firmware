@@ -928,7 +928,9 @@ void Rfic_RxTxOnOffSetup(U8  ON_FLAG)
             break;
         default:
         case RFIC_IDLE:
-            Rfic_WriteWord(0x30, 0x0000);
+            /* 0x30 = 0x0000 is already written by the wide/narrow block
+               above for RFIC_IDLE (upstream does the same); keep this case
+               empty so IDLE does not write the register twice. */
             break;
     }   
 }
