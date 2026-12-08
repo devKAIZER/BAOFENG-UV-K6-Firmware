@@ -9,4 +9,5 @@ bf_uvk6
 !Libraries/CMSIS/Device/suport/**/*.s
 .vscode
 .pio
+.tests
 BFUVK6-KAI.code-workspace
