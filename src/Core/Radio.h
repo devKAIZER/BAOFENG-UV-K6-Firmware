@@ -6,6 +6,7 @@ extern const U16 stepList[9];
 
 extern void ListFlagSet(U8  *listbuf,U16 Data,U8  val);
 extern void GetHardWorkBand(U16 freq);
+extern U8 GetCTSDCSType(U16 CTSDCSNum);
 extern void RadioConfig_Init(void);
 extern Boolean CheckFreqInRange(U32 freq);
 extern Boolean CheckChannelActive(U16 curChanNum,U8  isScan);
@@ -41,4 +42,13 @@ extern STR_CH_VFO_INFO *Radio_GetMonitorChannel(U8 monitorIndex);
 extern Boolean Radio_MonitorChannelAvailable(U8 monitorIndex);
 extern U8 Radio_GetOperationMonitorIndex(void);
 extern void Radio_SetMonitorFrequencyStep(U8 monitorIndex, U8 step);
+
+extern void Radio_MenuContextEnter(void);
+extern U8 Radio_MenuContextIndex(void);
+extern STR_CH_VFO_INFO *Radio_MenuContextGet(void);
+extern U16 Radio_MenuContextChannelNumber(void);
+extern void Radio_MenuContextUpdateFrequencyPair(void);
+extern void Radio_MenuContextUpdateTxFrequency(void);
+extern void Radio_MenuContextReadChannelRecord(STR_CHANNEL *record, U8 *name);
+extern void Radio_MenuContextSave(void);
 #endif

@@ -56,6 +56,8 @@ static U8 TxPowerFromMenuItem(U8 menuItem)
 
 extern void Menu_GetSubItemPara(U8 menuIndex)
 {
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
     g_menuInfo.inputMode = MENU_ONE_SELECT;
     switch (menuIndex)
     {
@@ -64,85 +66,83 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_inputbuf.maxLen = 12;
         g_inputbuf.isFirstInput = 0xaa;
 
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
+        if (context->chVfoMode == VFO_MODE)
         { // ƵģʽҪŵ
             g_menuInfo.selectedItem = 0xFFFF;
             break;
         }
 
-        if (!(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName[0] == 0xFF || g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName[0] == 0x00))
+        if (!(context->channelName[0] == 0xFF || context->channelName[0] == 0x00))
         {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName[12] = 0;
-            g_inputbuf.len = sprintf(g_inputbuf.buf, "%s", g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName);
+            context->channelName[12] = 0;
+            g_inputbuf.len = sprintf(g_inputbuf.buf, "%s", context->channelName);
         }
         g_menuInfo.selectedItem = 0;
         break;
     case S_RXFREQ:
         g_menuInfo.inputMode = MENU_CH_FREQ;
-        g_menuInfo.selectedItem =
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency;
+        g_menuInfo.selectedItem = context->freqRx.frequency;
         break;
     case S_TXFREQ:
         g_menuInfo.inputMode = MENU_CH_FREQ;
-        g_menuInfo.selectedItem =
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency;
+        g_menuInfo.selectedItem = context->freqTx.frequency;
         break;
     case S_RXCTS:
         g_menuInfo.inputMode = MENU_ONE_CTCSS;
         g_menuInfo.subMaxItem = 51;
-        g_menuInfo.selectedItem = loadCtcssVal(g_CurrentVfo->rx->dcsCtsNum);
+        g_menuInfo.selectedItem = loadCtcssVal(context->rx->dcsCtsNum);
         break;
     case S_RXDCS:
         g_menuInfo.inputMode = MENU_ONE_DECODE;
         g_menuInfo.subMaxItem = 212;
 
-        if ((g_CurrentVfo->rx->dcsCtsNum & 0xA0000000) == 0XA0000000)
+        if ((context->rx->dcsCtsNum & 0xA0000000) == 0XA0000000)
         { // ̶Ϊ211
             g_menuInfo.selectedItem = 211;
-            g_sysRunPara.decoderCode = g_CurrentVfo->rx->dcsCtsNum;
+            g_sysRunPara.decoderCode = context->rx->dcsCtsNum;
         }
-        else if (g_CurrentVfo->rx->dcsCtsNum > 210)
+        else if (context->rx->dcsCtsNum > 210)
         {
             g_menuInfo.selectedItem = 0;
         }
         else
         {
-            g_menuInfo.selectedItem = g_CurrentVfo->rx->dcsCtsNum;
+            g_menuInfo.selectedItem = context->rx->dcsCtsNum;
         }
         break;
     case S_TXCTS:
         g_menuInfo.inputMode = MENU_ONE_CTCSS;
         g_menuInfo.subMaxItem = 51;
-        g_menuInfo.selectedItem = loadCtcssVal(g_CurrentVfo->tx->dcsCtsNum);
+        g_menuInfo.selectedItem = loadCtcssVal(context->tx->dcsCtsNum);
         break;
     case S_TXDCS:
         g_menuInfo.inputMode = MENU_ONE_DECODE;
         g_menuInfo.subMaxItem = 212;
-        if ((g_CurrentVfo->tx->dcsCtsNum & 0xA0000000) == 0XA0000000)
+        if ((context->tx->dcsCtsNum & 0xA0000000) == 0XA0000000)
         { // ̶Ϊ211
             g_menuInfo.selectedItem = 211;
-            g_sysRunPara.decoderCode = g_CurrentVfo->rx->dcsCtsNum;
+            g_sysRunPara.decoderCode = context->rx->dcsCtsNum;
         }
-        else if (g_CurrentVfo->tx->dcsCtsNum > 210)
+        else if (context->tx->dcsCtsNum > 210)
         {
             g_menuInfo.selectedItem = 0;
         }
         else
         {
-            g_menuInfo.selectedItem = g_CurrentVfo->tx->dcsCtsNum;
+            g_menuInfo.selectedItem = context->tx->dcsCtsNum;
         }
         break;
     case S_WN:
         g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_CurrentVfo->wideNarrow;
+        g_menuInfo.selectedItem = context->wideNarrow;
         break;
     case S_TXPR:
         g_menuInfo.subMaxItem = 3;
-        g_menuInfo.selectedItem = TxPowerToMenuItem(g_CurrentVfo->txPower);
+        g_menuInfo.selectedItem = TxPowerToMenuItem(context->txPower);
         break;
     case S_SPMUTE:
         g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_CurrentVfo->spMute;
+        g_menuInfo.selectedItem = context->spMute;
         break;
     case S_TXFORBID:
         g_menuInfo.subMaxItem = 2;
@@ -150,18 +150,18 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         break;
     case S_SFTD:
         g_menuInfo.subMaxItem = 3;
-        g_menuInfo.selectedItem = g_CurrentVfo->freqDir;
+        g_menuInfo.selectedItem = context->freqDir;
         break;
     case S_OFFSE:
         g_menuInfo.inputMode = MENU_ONE_FREQ;
-        g_menuInfo.selectedItem = g_CurrentVfo->freqOffset;
+        g_menuInfo.selectedItem = context->freqOffset;
         g_menuInfo.inputVal = g_menuInfo.selectedItem;
         break;
     case S_MEMCH:
     case S_DELCH:
         g_menuInfo.subMaxItem = 999;
         g_menuInfo.inputMode = MENU_ONE_CODE;
-        g_menuInfo.selectedItem = g_ChannelVfoInfo.channelNum[g_ChannelVfoInfo.switchAB];
+        g_menuInfo.selectedItem = Radio_MenuContextChannelNumber();
         break;
     case S_VFOSCAN:
         g_menuInfo.subMaxItem = VFO_BAND_COUNT;
@@ -193,7 +193,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         break;
     case S_PTTID:
         g_menuInfo.subMaxItem = 4;
-        g_menuInfo.selectedItem = g_CurrentVfo->pttIdMode;
+        g_menuInfo.selectedItem = context->pttIdMode;
         break;
     case S_PTTLT:
         g_menuInfo.subMaxItem = 7;
@@ -242,7 +242,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         break;
     case S_BUSYLOCK:
         g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_CurrentVfo->busyLock;
+        g_menuInfo.selectedItem = context->busyLock;
         break;
     case S_PONTYPE:
         g_menuInfo.subMaxItem = 5;
@@ -295,16 +295,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         break;
     case S_STEP:
         g_menuInfo.subMaxItem = 8;
-        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
-        {
-            STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(
-                DualStandbyGetPriorityTxIndex());
-            g_menuInfo.selectedItem = source != NULL ? source->freqStep : 0U;
-        }
-        else
-        {
-            g_menuInfo.selectedItem = g_CurrentVfo->freqStep;
-        }
+        g_menuInfo.selectedItem = context->freqStep;
         break;
     case S_TAIL:
         g_menuInfo.subMaxItem = 2;
@@ -385,7 +376,8 @@ extern void Menu_EnterMode(void)
     ResetInputBuf();
 
     LCD_ClearWorkArea();
-    // ر˫ع
+    // قǰѡмĿΪĿ꣬ٽ˫ع
+    Radio_MenuContextEnter();
     DualStandbyWorkOFF();
     g_menuInfo.menuMaxItem = MENU_MAX_CNT;
     g_menuInfo.isSubMenu = 0;
@@ -408,18 +400,9 @@ extern void Menu_ExitMode(void)
         return;
     }
 
-    // õ
+    // õѡмĿ
+    Radio_MenuContextSave();
     Flash_SaveRadioImfosData();
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
-    {
-        // ŵ/ŵ
-        Flash_SaveChannelData(g_ChannelVfoInfo.channelNum[g_ChannelVfoInfo.switchAB], (U8 *)&g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxFreq, g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName);
-    }
-    else
-    {
-        // Ƶģʽ
-        Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
-    }
     Radio_MonitorConfigRefresh();
     g_menuInfo.preIndex = g_menuInfo.menuIndex;
 
@@ -669,7 +652,7 @@ void LongIntoI2C(U8 *Ibuf, U32 f_Data)
 extern void SaveRadioFreq(U8 tx)
 {
     U32 freq;
-    STR_CH_VFO_INFO *chVfo;
+    STR_CH_VFO_INFO *context;
 
     if (g_inputbuf.len != 0)
     {
@@ -677,30 +660,16 @@ extern void SaveRadioFreq(U8 tx)
 
         if (CheckFreqInRange(freq) == TRUE)
         { // жƵǷڷΧ
-            chVfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
-            if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+            context = Radio_MenuContextGet();
+            if (tx)
             {
-                if (tx)
-                {
-                    LongIntoI2C((U8 *)&g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txFreq, freq);
-                }
-                else
-                {
-                    LongIntoI2C((U8 *)&g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxFreq, freq);
-                }
+                context->freqTx.frequency = freq;
             }
             else
             {
-                if (tx)
-                {
-                    chVfo->freqTx.frequency = freq;
-                }
-                else
-                {
-                    chVfo->freqRx.frequency = freq;
-                }
+                context->freqRx.frequency = freq;
             }
-            Radio_SynchronizeFrequencyPair(g_ChannelVfoInfo.switchAB);
+            Radio_MenuContextUpdateFrequencyPair();
         }
         else
         {
@@ -712,6 +681,7 @@ extern void SaveRadioFreq(U8 tx)
 extern void SaveRadioCtcss(U8 tx)
 {
     U16 ctcss;
+    STR_CH_VFO_INFO *context;
 
     if (g_menuInfo.inputVal)
     {
@@ -729,36 +699,25 @@ extern void SaveRadioCtcss(U8 tx)
         }
     }
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    context = Radio_MenuContextGet();
+    if (tx)
     {
-        if (tx)
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txDCSCTSNum = ctcss;
-        }
-        else
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = ctcss;
-        }
-        g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Byte &= 0xFE;
+        context->freqTx.dcsCtsNum = ctcss;
+        context->freqTx.dcsCtsType = GetCTSDCSType(ctcss);
     }
     else
     {
-        if (tx)
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txDCSCTSNum = ctcss;
-        }
-        else
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = ctcss;
-        }
-        g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].vfoFlag.Byte &= 0xFE;
+        context->freqRx.dcsCtsNum = ctcss;
+        context->freqRx.dcsCtsType = GetCTSDCSType(ctcss);
     }
-    ChannleVfoDataInit(g_ChannelVfoInfo.switchAB, 0);
+    // A standard tone replaces any stored DCS-learn flag.
+    context->fhssFlag = 0;
 }
 
 extern void SaveRadioDcs(U8 tx)
 {
     U16 dcs;
+    STR_CH_VFO_INFO *context;
 
     if (g_menuInfo.selectedItem < 211)
     {
@@ -769,44 +728,19 @@ extern void SaveRadioDcs(U8 tx)
         dcs = 0;
     }
 
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+    context = Radio_MenuContextGet();
+    if (tx)
     {
-        if (tx)
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txDCSCTSNum = dcs;
-        }
-        else
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = dcs;
-        }
-        g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Byte &= 0xFE;
+        context->freqTx.dcsCtsNum = dcs;
+        context->freqTx.dcsCtsType = GetCTSDCSType(dcs);
     }
     else
     {
-        if (tx)
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txDCSCTSNum = dcs;
-        }
-        else
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = dcs;
-        }
-        g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].vfoFlag.Byte &= 0xFE;
+        context->freqRx.dcsCtsNum = dcs;
+        context->freqRx.dcsCtsType = GetCTSDCSType(dcs);
     }
-    ChannleVfoDataInit(g_ChannelVfoInfo.switchAB, 0);
-}
-
-void OffectFrequency2Buf(U32 freq, U8 *dest, U8 len)
-{
-    String buf[11];
-    U8 i;
-
-    snprintf(buf, sizeof(buf), "%07lu", (unsigned long)(freq / 10));
-
-    for (i = 0; i < len; i++)
-    { // ASCתΪhex
-        dest[i] = buf[i] - 0x30;
-    }
+    // A standard code replaces any stored DCS-learn flag.
+    context->fhssFlag = 0;
 }
 
 extern void SaveChMemory(void)
@@ -815,6 +749,8 @@ extern void SaveChMemory(void)
     U16 chNum;
     U8 chname[NAME_SIZE];
     STR_CHANNEL tempCh;
+    U8 monitorIndex = Radio_MenuContextIndex();
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
 
     chNum = g_menuInfo.selectedItem;
 
@@ -859,10 +795,10 @@ extern void SaveChMemory(void)
     }
     else
     {
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+        if (context->chVfoMode == CHAN_MODE)
         {
-            memcpy(chname, g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName, NAME_SIZE);
-            tempCh = g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB];
+            Radio_MenuContextReadChannelRecord(&tempCh, chname);
+            memcpy(chname, context->channelName, NAME_SIZE);
         }
         else
         {
@@ -876,34 +812,47 @@ extern void SaveChMemory(void)
             {
                 SpiFlash_ReadBytes(chNum * CHAN_SIZE + CHAN_ADDR, (U8 *)&tempCh.rxFreq, sizeof(STR_CHANNEL));
 
-                tempCh.txDCSCTSNum = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.dcsCtsNum;
-                LongIntoI2C((U8 *)&tempCh.txFreq, g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency);
+                tempCh.txDCSCTSNum = context->freqTx.dcsCtsNum;
+                LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
                 VoiceBroadcastWithBeepLock(vo_Txmemory, BEEP_FMUP);
             }
             else
             {
-                tempCh.txDCSCTSNum = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.dcsCtsNum;
-                tempCh.rxDCSCTSNum = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.dcsCtsNum;
+                tempCh.txDCSCTSNum = context->freqTx.dcsCtsNum;
+                tempCh.rxDCSCTSNum = context->freqRx.dcsCtsNum;
 
-                LongIntoI2C((U8 *)&tempCh.rxFreq, g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqRx.frequency);
-                LongIntoI2C((U8 *)&tempCh.txFreq, g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqTx.frequency);
+                LongIntoI2C((U8 *)&tempCh.rxFreq, context->freqRx.frequency);
+                LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
                 VoiceBroadcastWithBeepLock(vo_Rxmemory, BEEP_FMDOWN);
             }
 
-            tempCh.chFlag3.Bit.b6 = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].wideNarrow; // խ
-            tempCh.chFlag3.Bit.b0 = g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].vfoFlag.Bit.b0;
-            tempCh.txPower = g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower;   // 
-            tempCh.chFlag3.Bit.b3 = g_radioInform.txBusyLock;                                 // æ
-            tempCh.dtmfgroup = g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].dtmfgroup; // 
-            tempCh.pttID = g_radioInform.pttIdMode;                                           // PTT_ID
-            tempCh.chFlag3.Bit.b2 = 1;                                                        // ɨĬON
+            tempCh.chFlag3.Bit.b6 = context->wideNarrow; // խ
+            tempCh.chFlag3.Bit.b0 = context->fhssFlag;   // ѧϰ־
+            tempCh.txPower = context->txPower;          // 
+            tempCh.chFlag3.Bit.b3 = g_radioInform.txBusyLock; // æ
+            // The offset direction is kept in the VFO record's upper bits.
+            tempCh.dtmfgroup = (U8)((context->dtmfgroup & 0x1FU) |
+                                    (context->freqDir << 5));
+            tempCh.pttID = g_radioInform.pttIdMode; // PTT_ID
+            tempCh.chFlag3.Bit.b2 = 1;              // ɨĬON
             tempCh.chFlag3.Byte |= 0x02;
         }
     }
     Flash_ModifyChannelData(chNum, (U8 *)&tempCh.rxFreq, chname);
 
-    g_ChannelVfoInfo.currentChannelNum = chNum;
-    g_ChannelVfoInfo.channelNum[g_ChannelVfoInfo.switchAB] = g_ChannelVfoInfo.currentChannelNum;
+    if (monitorIndex < 2U)
+    {
+        if (monitorIndex == g_ChannelVfoInfo.switchAB)
+        {
+            g_ChannelVfoInfo.currentChannelNum = chNum;
+        }
+        g_ChannelVfoInfo.channelNum[monitorIndex] = chNum;
+    }
+    else
+    {
+        g_monitorConfig.channelNum[monitorIndex - 2U] = chNum;
+        Flash_SaveRadioImfosData();
+    }
     Flash_SaveSystemRunData();
 
     // ʹܵǰŵ
@@ -936,8 +885,10 @@ extern void SaveChMemory(void)
 extern void SaveChDelete(void)
 {
     U16 chNum;
+    U16 deletedChannel;
 
     chNum = g_menuInfo.selectedItem;
+    deletedChannel = chNum;
 
     if (CheckChannelActive(chNum, 0))
     {
@@ -982,6 +933,25 @@ extern void SaveChDelete(void)
             {
                 g_ChannelVfoInfo.channelNum[1] = SeekActiveChannel_Up(g_ChannelVfoInfo.channelNum[1], 0);
                 ChannleVfoDataInit(1, 1);
+            }
+
+            // The extra watch entries own their memory channel numbers here.
+            for (chNum = 0; chNum < 2; chNum++)
+            {
+                if (g_monitorConfig.sourceMode[chNum] == CHAN_MODE &&
+                    g_monitorConfig.channelNum[chNum] == deletedChannel)
+                {
+                    U16 nextChannel = SeekActiveChannel_Up(deletedChannel, 0);
+
+                    if (nextChannel != 0xFFFFU)
+                    {
+                        g_monitorConfig.channelNum[chNum] = nextChannel;
+                    }
+                    Flash_SaveRadioImfosData();
+                    // Only re-init when an extra watch entry lost its channel,
+                    // so untouched entries keep their in-menu edits.
+                    Radio_MonitorConfigRefresh();
+                }
             }
         }
     }
@@ -1060,6 +1030,8 @@ extern void EnterResetMode(void)
 
 extern void Menu_SaveSelectItem(U8 menuIndex)
 {
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
     switch (menuIndex)
     {
     case S_CHNAME:
@@ -1067,8 +1039,8 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         {
             g_inputbuf.len = 12;
         }
-        memset(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName, 0xff, 12);
-        memcpy(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName, g_inputbuf.buf, 12);
+        memset(context->channelName, 0xff, 12);
+        memcpy(context->channelName, g_inputbuf.buf, 12);
         LCD_UpdateWorkAre();
         break;
     case S_RXFREQ:
@@ -1090,72 +1062,33 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         SaveRadioDcs(1);
         break;
     case S_WN:
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].wideNarrow = g_menuInfo.selectedItem;
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Bit.b6 = g_menuInfo.selectedItem;
-        }
-        else
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].vfoFlag.Bit.b6 = g_menuInfo.selectedItem;
-        }
+        context->wideNarrow = g_menuInfo.selectedItem;
         break;
     case S_TXPR:
-    {
         /* selectedItem is the menu position (0 = LOW, 1 = MID, 2 = HIGH);
            the stored value keeps the 0/1/2 encoding. The high nibble of the
            saved byte is the scramble setting and must survive. */
-        U8 txPower = TxPowerFromMenuItem(g_menuInfo.selectedItem);
-
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].txPower = txPower;
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].txPower & 0xF0) | txPower;
-        }
-        else
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower = (g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].txPower & 0xF0) | txPower;
-        }
+        context->txPower = TxPowerFromMenuItem(g_menuInfo.selectedItem);
         break;
-    }
     case S_SPMUTE:
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].spMute = g_menuInfo.selectedItem;
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Bit.spMute = g_menuInfo.selectedItem;
-        }
-        else
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].spMute = g_menuInfo.selectedItem;
-        }
+        context->spMute = g_menuInfo.selectedItem;
         break;
     case S_TXFORBID:
         g_radioInform.txForbid = g_menuInfo.selectedItem;
         break;
     case S_SFTD:
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+        if (context->chVfoMode == CHAN_MODE)
         {
             VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_EXITMENU);
         }
         else
         {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].dtmfgroup &= 0x1F;
-            if (g_menuInfo.selectedItem == 1)
-            {
-                g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].dtmfgroup |= 0x20;
-            }
-            else if (g_menuInfo.selectedItem == 2)
-            {
-                g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].dtmfgroup |= 0x40;
-            }
-            else
-            {
-            }
-            ChannleVfoDataInit(g_ChannelVfoInfo.switchAB, 0);
+            context->freqDir = (U8)g_menuInfo.selectedItem;
+            Radio_MenuContextUpdateTxFrequency();
         }
         break;
     case S_OFFSE:
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
+        if (context->chVfoMode == CHAN_MODE)
         {
             VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_EXITMENU);
         }
@@ -1163,12 +1096,10 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         {
             if (g_inputbuf.len != 0)
             {
-                g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqOffset = g_menuInfo.inputVal;
+                context->freqOffset = g_menuInfo.inputVal;
             }
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqOffset = (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqOffset + 20) / 50 * 50;
-
-            OffectFrequency2Buf(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqOffset, g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].Offset, 7);
-            ChannleVfoDataInit(g_ChannelVfoInfo.switchAB, 0);
+            context->freqOffset = (context->freqOffset + 20) / 50 * 50;
+            Radio_MenuContextUpdateTxFrequency();
         }
         break;
     case S_MEMCH:
@@ -1202,16 +1133,12 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         g_radioInform.dtmfTone = g_menuInfo.selectedItem;
         break;
     case S_PTTID:
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
+        if (context->chVfoMode == VFO_MODE)
         {
             g_radioInform.pttIdMode = g_menuInfo.selectedItem;
         }
-        else
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].pttID = g_menuInfo.selectedItem;
-        }
 
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].pttIdMode = g_menuInfo.selectedItem;
+        context->pttIdMode = g_menuInfo.selectedItem;
         break;
     case S_PTTLT:
         g_radioInform.pttIdTime = g_menuInfo.selectedItem;
@@ -1248,16 +1175,12 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         g_radioInform.txOffTone = g_menuInfo.selectedItem;
         break;
     case S_BUSYLOCK:
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
+        if (context->chVfoMode == VFO_MODE)
         {
             g_radioInform.txBusyLock = g_menuInfo.selectedItem;
         }
-        else
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Bit.b3 = g_menuInfo.selectedItem;
-        }
 
-        g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].busyLock = g_menuInfo.selectedItem;
+        context->busyLock = g_menuInfo.selectedItem;
         break;
     case S_PONTYPE:
         g_radioInform.OpFlag1.Bit.b3 = g_menuInfo.selectedItem;
@@ -1300,19 +1223,8 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         g_radioInform.rtone = g_menuInfo.selectedItem;
         break;
     case S_STEP:
-        if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
-        {
-            Radio_SetMonitorFrequencyStep(DualStandbyGetPriorityTxIndex(),
-                                          (U8)g_menuInfo.selectedItem);
-        }
-        else
-        {
-            g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].freqStep =
-                g_menuInfo.selectedItem;
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].STEP =
-                g_menuInfo.selectedItem;
-            Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
-        }
+        Radio_SetMonitorFrequencyStep(Radio_MenuContextIndex(),
+                                      (U8)g_menuInfo.selectedItem);
         break;
     case S_TAIL:
         g_radioInform.tailSwitch = g_menuInfo.selectedItem;
@@ -1700,6 +1612,7 @@ extern void FastEnterChMemMenu(void)
     LCD_ClearWorkArea();
 
     ResetInputBuf();
+    Radio_MenuContextEnter();
     DualStandbyWorkOFF();
     g_menuInfo.preIndex = g_menuInfo.menuIndex;
     g_menuInfo.menuIndex = S_MEMCH;

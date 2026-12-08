@@ -1411,15 +1411,33 @@ static void Radio_InitMonitorVfo(U8 monitorIndex, U8 vfoIndex)
     monitor->freqRx.frequency = frequency;
     monitor->freqRx.dcsCtsNum = vfo->rxDCSCTSNum;
     monitor->freqRx.dcsCtsType = GetCTSDCSType(vfo->rxDCSCTSNum);
-    monitor->freqTx.frequency = frequency;
+    /* The TX frequency follows the offset stored in the VFO settings record,
+       exactly like the A/B VFO path, so a menu edit of SFTD/OFFSE/TXFREQ for
+       this entry survives a re-init. */
+    monitor->freqDir = (U8)(vfo->dtmfgroup >> 5);
+    monitor->freqOffset = VfoOffsetCalculate(vfo->Offset);
+    if (monitor->freqDir == 1U)
+    {
+        monitor->freqTx.frequency = frequency + monitor->freqOffset;
+    }
+    else if (monitor->freqDir == 2U)
+    {
+        monitor->freqTx.frequency = frequency - monitor->freqOffset;
+    }
+    else
+    {
+        monitor->freqTx.frequency = frequency;
+    }
     monitor->freqTx.dcsCtsNum = vfo->txDCSCTSNum;
     monitor->freqTx.dcsCtsType = GetCTSDCSType(vfo->txDCSCTSNum);
     monitor->wideNarrow = vfo->vfoFlag.Bit.b6;
     monitor->txPower = vfo->txPower & 0x0FU;
     monitor->fhssFlag = vfo->vfoFlag.Byte & 0x01U;
     monitor->scarmble = (vfo->txPower & 0xF0U) >> 4;
+    monitor->spMute = vfo->spMute & 0x03U;
     monitor->busyLock = g_radioInform.txBusyLock;
     monitor->dtmfgroup = vfo->dtmfgroup & 0x1FU;
+    monitor->pttIdMode = g_radioInform.pttIdMode;
     monitor->freqStep = g_monitorConfig.step[monitorIndex];
     monitor->rx = &monitor->freqRx;
     monitor->tx = &monitor->freqTx;
@@ -1588,4 +1606,294 @@ Boolean Radio_MonitorChannelAvailable(U8 monitorIndex)
     }
 
     return FALSE;
+}
+
+/*
+ * Menu context.
+ *
+ * The entry the user navigated to in Tri/Quad watch is the priority entry
+ * (the one marked with the TX arrow), not the A/B work channel. The menu is
+ * opened while dual watch is off, so the selected entry is captured when the
+ * menu is entered and every menu read/write is resolved through it. This
+ * keeps the selected monitor entry, the receiving entry and the priority/TX
+ * entry as three independent things.
+ */
+#define MENU_CONTEXT_NONE   0xFFU
+
+static U8 menuContextIndex = MENU_CONTEXT_NONE;
+
+static U8 Radio_MonitorIndexCount(void)
+{
+    if (g_radioInform.dualRxFlag == MONITOR_MODE_TRI)
+    {
+        return 3U;
+    }
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_QUAD)
+    {
+        return 4U;
+    }
+
+    return 2U;
+}
+
+static U8 Radio_MonitorIndexValid(U8 monitorIndex)
+{
+    if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI)
+    {
+        return (U8)(g_ChannelVfoInfo.switchAB & 0x01U);
+    }
+
+    if (monitorIndex < Radio_MonitorIndexCount() &&
+        Radio_MonitorChannelAvailable(monitorIndex))
+    {
+        return monitorIndex;
+    }
+
+    monitorIndex = Radio_GetOperationMonitorIndex();
+    if (monitorIndex < Radio_MonitorIndexCount() &&
+        Radio_MonitorChannelAvailable(monitorIndex))
+    {
+        return monitorIndex;
+    }
+
+    return (U8)(g_ChannelVfoInfo.switchAB & 0x01U);
+}
+
+extern void Radio_MenuContextEnter(void)
+{
+    menuContextIndex = Radio_MonitorIndexValid(Radio_GetOperationMonitorIndex());
+}
+
+extern U8 Radio_MenuContextIndex(void)
+{
+    return Radio_MonitorIndexValid(menuContextIndex);
+}
+
+extern STR_CH_VFO_INFO *Radio_MenuContextGet(void)
+{
+    STR_CH_VFO_INFO *context = Radio_GetMonitorChannel(Radio_MenuContextIndex());
+
+    if (context == NULL)
+    {
+        context = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+    }
+
+    return context;
+}
+
+extern U16 Radio_MenuContextChannelNumber(void)
+{
+    U16 channelNum;
+    U8 monitorIndex = Radio_MenuContextIndex();
+
+    if (monitorIndex < 2U)
+    {
+        channelNum = g_ChannelVfoInfo.channelNum[monitorIndex];
+    }
+    else
+    {
+        channelNum = g_monitorConfig.channelNum[monitorIndex - 2U];
+    }
+
+    return channelNum < 999U ? channelNum : 0U;
+}
+
+extern void Radio_MenuContextUpdateFrequencyPair(void)
+{
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
+    if (context->freqTx.frequency > context->freqRx.frequency)
+    {
+        context->freqDir = 1U;
+        context->freqOffset = context->freqTx.frequency - context->freqRx.frequency;
+    }
+    else if (context->freqTx.frequency < context->freqRx.frequency)
+    {
+        context->freqDir = 2U;
+        context->freqOffset = context->freqRx.frequency - context->freqTx.frequency;
+    }
+    else
+    {
+        context->freqDir = 0U;
+        context->freqOffset = 0U;
+    }
+}
+
+extern void Radio_MenuContextUpdateTxFrequency(void)
+{
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
+    if (context->freqDir == 1U)
+    {
+        context->freqTx.frequency = context->freqRx.frequency + context->freqOffset;
+    }
+    else if (context->freqDir == 2U)
+    {
+        context->freqTx.frequency = context->freqRx.frequency - context->freqOffset;
+    }
+    else
+    {
+        context->freqTx.frequency = context->freqRx.frequency;
+    }
+}
+
+/* Frequency digits are stored as four two-digit BCD pairs, least
+   significant pair first - the same layout used by LongIntoI2C(). */
+static void Radio_EncodeFrequencyData(U32 frequency, U8 *dest)
+{
+    U8 i;
+    U8 decimal;
+
+    for (i = 0; i < 4U; i++)
+    {
+        decimal = (U8)(frequency % 100U);
+        frequency /= 100U;
+        dest[i] = (U8)changeIntToHex(decimal);
+    }
+}
+
+/* Offset is stored as seven 10 Hz digits, not a null-terminated string. */
+static void Radio_EncodeOffsetData(U32 offset, U8 *dest)
+{
+    U32 value = offset / 10U;
+    U8 i;
+
+    for (i = 7U; i != 0U; i--)
+    {
+        dest[i - 1U] = (U8)(value % 10U);
+        value /= 10U;
+    }
+}
+
+static void Radio_ApplyContextToChannelRecord(STR_CH_VFO_INFO *context,
+                                              STR_CHANNEL *channel)
+{
+    Radio_EncodeFrequencyData(context->freqRx.frequency, (U8 *)&channel->rxFreq);
+    Radio_EncodeFrequencyData(context->freqTx.frequency, (U8 *)&channel->txFreq);
+    channel->rxDCSCTSNum = context->freqRx.dcsCtsNum;
+    channel->txDCSCTSNum = context->freqTx.dcsCtsNum;
+    /* The high nibble of txPower holds the scramble setting. */
+    channel->txPower = (U8)((channel->txPower & 0xF0U) |
+                            (context->txPower & 0x0FU));
+    channel->chFlag3.Bit.b6 = context->wideNarrow ? 1 : 0;
+    channel->chFlag3.Bit.b3 = context->busyLock ? 1 : 0;
+    channel->chFlag3.Bit.spMute = context->spMute & 0x03U;
+    channel->chFlag3.Bit.b0 = context->fhssFlag ? 1 : 0;
+    channel->dtmfgroup = context->dtmfgroup;
+    channel->pttID = context->pttIdMode;
+}
+
+extern void Radio_MenuContextReadChannelRecord(STR_CHANNEL *record, U8 *name)
+{
+    U16 channelNum = Radio_MenuContextChannelNumber();
+
+    memset(record, 0x00, sizeof(*record));
+    memset(name, 0x00, NAME_SIZE);
+
+    SpiFlash_ReadBytes((U32)channelNum * CHAN_SIZE + CHAN_ADDR,
+                       (U8 *)record, sizeof(STR_CHANNEL));
+    SpiFlash_ReadBytes((U32)channelNum * CHAN_SIZE + CHAN_ADDR + NAME_ADDR_SHIFT,
+                       name, NAME_SIZE);
+    Radio_ApplyContextToChannelRecord(Radio_MenuContextGet(), record);
+}
+
+static void Radio_SaveMonitorChannelRecord(U8 monitorIndex)
+{
+    STR_CH_VFO_INFO *context = Radio_GetMonitorChannel(monitorIndex);
+    STR_CHANNEL channel;
+    U8 name[NAME_SIZE];
+    U16 channelNum;
+
+    if (context == NULL)
+    {
+        return;
+    }
+
+    channelNum = monitorIndex < 2U ? g_ChannelVfoInfo.channelNum[monitorIndex] :
+                                     g_monitorConfig.channelNum[monitorIndex - 2U];
+    if (channelNum >= 999U)
+    {
+        return;
+    }
+
+    SpiFlash_ReadBytes((U32)channelNum * CHAN_SIZE + CHAN_ADDR,
+                       (U8 *)&channel, sizeof(channel));
+    SpiFlash_ReadBytes((U32)channelNum * CHAN_SIZE + CHAN_ADDR + NAME_ADDR_SHIFT,
+                       name, NAME_SIZE);
+
+    Radio_ApplyContextToChannelRecord(context, &channel);
+    memcpy(name, context->channelName, NAME_SIZE);
+
+    Flash_SaveChannelData(channelNum, (U8 *)&channel, name);
+}
+
+static void Radio_SaveMonitorVfoRecord(U8 monitorIndex)
+{
+    STR_CH_VFO_INFO *context = Radio_GetMonitorChannel(monitorIndex);
+    STR_VFOMODE *vfo;
+    U8 vfoIndex;
+
+    if (context == NULL)
+    {
+        return;
+    }
+
+    vfoIndex = monitorIndex < 2U ? monitorIndex : (U8)(monitorIndex - 2U);
+    vfo = &g_ChannelVfoInfo.vfoInfo[vfoIndex];
+
+    if (monitorIndex < 2U)
+    {
+        /* Monitor C/D keeps its own frequency in g_monitorConfig and only
+           inherits the VFO settings record of the same A/B bank. */
+        VfoFrequency2Buf(context->reverseFlag ? context->freqTx.frequency :
+                                                context->freqRx.frequency,
+                         vfo->freq, 8);
+        vfo->STEP = context->freqStep;
+    }
+
+    vfo->rxDCSCTSNum = context->freqRx.dcsCtsNum;
+    vfo->txDCSCTSNum = context->freqTx.dcsCtsNum;
+    vfo->txPower = (U8)((vfo->txPower & 0xF0U) | (context->txPower & 0x0FU));
+    vfo->vfoFlag.Bit.b6 = context->wideNarrow ? 1 : 0;
+    vfo->vfoFlag.Bit.b0 = context->fhssFlag ? 1 : 0;
+    vfo->spMute = context->spMute & 0x03U;
+    vfo->dtmfgroup = (U8)((vfo->dtmfgroup & 0x1FU) | (context->freqDir << 5));
+    Radio_EncodeOffsetData(context->freqOffset, vfo->Offset);
+
+    Flash_SaveVfoData(vfoIndex);
+}
+
+extern void Radio_MenuContextSave(void)
+{
+    U8 monitorIndex = Radio_MenuContextIndex();
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
+    if (context->chVfoMode == CHAN_MODE)
+    {
+        Radio_SaveMonitorChannelRecord(monitorIndex);
+        if (monitorIndex < 2U)
+        {
+            /* Re-read the saved channel so the RAM copy cannot go stale (the
+               power-off path also writes this record back to flash). */
+            ChannleVfoDataInit(monitorIndex, 1);
+        }
+        else
+        {
+            Radio_MonitorConfigRefresh();
+        }
+        return;
+    }
+
+    if (monitorIndex >= 2U)
+    {
+        g_monitorConfig.frequency[monitorIndex - 2U] = context->freqRx.frequency;
+        g_monitorConfig.step[monitorIndex - 2U] = context->freqStep;
+        Flash_SaveRadioImfosData();
+    }
+    Radio_SaveMonitorVfoRecord(monitorIndex);
+
+    if (monitorIndex >= 2U)
+    {
+        Radio_MonitorConfigRefresh();
+    }
 }
