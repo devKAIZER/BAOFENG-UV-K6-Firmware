@@ -362,7 +362,7 @@ typedef struct
     U8   tailSwitch;      //STE          0:       1: 
     U8   rpste;           //RPSTE  0-1000MS100MS:0 1 2 3 .... 10 0 
     U8   rptrl;           //RPTRL  0-1000MS100MS:0 1 2 3 .... 10 0     
-    U8   txOffTone;       //ROGER 0:OFF 1:STANDARD 2-8:custom patterns 9:ECHO 10:CHIRP 11:REVERSE 12:RADIO 13:SIGNATURE
+    U8   txOffTone;       //ROGER 0:OFF 1:STANDARD 2-19:custom patterns (2:CLASSIC 3:PULSE 4:CASCADE 5:LIFT 6:ALTERNATING 7:TRIDENT 8:M-RADIO 9:RETURN 10:GLIDE 11:REVERSE CHIRP 12:LONGTAIL 13:TAG 14:SONAR 15:DOUBLE TAP 16:TRILL 17:KNOCK 18:SIREN 19:RISER)
 
     U8   switchAB;        //     0:B       1:A
     U8   fmEnale;         //FM  1: 0:

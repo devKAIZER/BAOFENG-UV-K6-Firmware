@@ -230,7 +230,13 @@ const String *TxEndToneEnStr[] =
         "GLIDE",
         "REVERSE CHIRP",
         "LONGTAIL",
-        "TAG"};
+        "TAG",
+        "SONAR",
+        "DOUBLE TAP",
+        "TRILL",
+        "KNOCK",
+        "SIREN",
+        "RISER"};
 
 const String *PwrOnToneSelEnStr[] =
     {

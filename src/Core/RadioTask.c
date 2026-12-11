@@ -103,6 +103,49 @@ static const STR_ROGER_TONE RogerTag[] =
     {F800HZ, 6, 2},
     {F530HZ, 12, 0}
 };
+static const STR_ROGER_TONE RogerSonar[] =
+{
+    {F950HZ, 3, 10},
+    {F470HZ, 14, 0}
+};
+static const STR_ROGER_TONE RogerDoubleTap[] =
+{
+    {F660HZ, 3, 4},
+    {F660HZ, 3, 8},
+    {F900HZ, 10, 0}
+};
+static const STR_ROGER_TONE RogerTrill[] =
+{
+    {F860HZ, 3, 2},
+    {F620HZ, 3, 2},
+    {F860HZ, 3, 2},
+    {F620HZ, 3, 2},
+    {F860HZ, 8, 0}
+};
+static const STR_ROGER_TONE RogerKnock[] =
+{
+    {F420HZ, 3, 5},
+    {F420HZ, 3, 5},
+    {F420HZ, 3, 5},
+    {F720HZ, 9, 0}
+};
+static const STR_ROGER_TONE RogerSiren[] =
+{
+    {F1000HZ, 4, 2},
+    {F620HZ, 4, 2},
+    {F1000HZ, 4, 2},
+    {F620HZ, 4, 2},
+    {F470HZ, 12, 0}
+};
+static const STR_ROGER_TONE RogerRiser[] =
+{
+    {F470HZ, 3, 1},
+    {F560HZ, 3, 1},
+    {F660HZ, 3, 1},
+    {F820HZ, 3, 1},
+    {F950HZ, 3, 1},
+    {F1100HZ, 10, 0}
+};
 
 static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count);
 
@@ -515,7 +558,7 @@ extern void RF_TxRoger(void)
             return;
         }
     }
-    else if (g_radioInform.txOffTone >= 2 && g_radioInform.txOffTone <= 13)
+    else if (g_radioInform.txOffTone >= 2 && g_radioInform.txOffTone <= 19)
     {
         const STR_ROGER_TONE *pattern;
 
@@ -581,6 +624,24 @@ static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count)
     case 13:
         *count = sizeof(RogerTag) / sizeof(RogerTag[0]);
         return RogerTag;
+    case 14:
+        *count = sizeof(RogerSonar) / sizeof(RogerSonar[0]);
+        return RogerSonar;
+    case 15:
+        *count = sizeof(RogerDoubleTap) / sizeof(RogerDoubleTap[0]);
+        return RogerDoubleTap;
+    case 16:
+        *count = sizeof(RogerTrill) / sizeof(RogerTrill[0]);
+        return RogerTrill;
+    case 17:
+        *count = sizeof(RogerKnock) / sizeof(RogerKnock[0]);
+        return RogerKnock;
+    case 18:
+        *count = sizeof(RogerSiren) / sizeof(RogerSiren[0]);
+        return RogerSiren;
+    case 19:
+        *count = sizeof(RogerRiser) / sizeof(RogerRiser[0]);
+        return RogerRiser;
     default:
         *count = 0;
         return NULL;

@@ -23,6 +23,7 @@ KZR Firmware includes several improvements and fixes to the original firmware, i
   * Reduced Roger Beep loudness independently from receive audio, speaker volume, keypad tones, voice prompts, microphone gain, and transmit power.
   * Applied attenuation to the supported Local, Send, and Both Roger Beep paths without changing the tone sequence, frequency pattern, timing, or PTT release behavior.
   * Lowered the pitch of the available non-standard Roger Beep presets while preserving their sequence and duration.
+  * Added six more Roger Beep presets (SONAR, DOUBLE TAP, TRILL, KNOCK, SIREN, RISER) plus new tone frequencies (420, 470, 560, 620, 720, 820, 860, 950, and 1100 Hz) for the presets that use them.
 
 * **RSSI Filtering and Squelch Hysteresis**
 
