@@ -1658,6 +1658,7 @@ U8  Rfic_GetSCtsDcsType(void)
 void Rfic_ScanQT_Enable(U8 dcsInverted)
 {
     Rfic_RxTxOnOffSetup(RFIC_IDLE);
+    Rfic_WriteWord(0x37, REG_37 | 0x0F | BIT9);
     Rfic_WriteWord(0x51, 0x0300 | (dcsInverted ? BIT13 : 0));
     Rfic_RxTxOnOffSetup(RFIC_RXON);
 }
@@ -1665,7 +1666,12 @@ void Rfic_ScanQT_Enable(U8 dcsInverted)
 void Rfic_ScanQT_Disable(void)
 {
     Rfic_RxTxOnOffSetup(RFIC_IDLE);
+    Rfic_WriteWord(0x37, REG_37 | 0x0F | BIT9);
     Rfic_WriteWord(0x51, 0x0000); 
+    /* Put the channel's own CTCSS/DCS decoding back: Rfic_ConfigRxMode() is not
+       re-run while the receiver stays open, so the radio would otherwise keep
+       receiving without its programmed tone until the next retune. */
+    CTS_DCS_RECE_Initial();
     Rfic_RxTxOnOffSetup(RFIC_RXON);
 }
 

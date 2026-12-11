@@ -32,26 +32,28 @@ static const STR_ROGER_TONE RogerPulse[] =
     {F600HZ, 8, 4},
     {F800HZ, 8, 0}
 };
-static const STR_ROGER_TONE RogerCascade[] =
+static const STR_ROGER_TONE RogerPlungeSkip[] =
 {
-    {F900HZ, 6, 3},
-    {F800HZ, 6, 3},
-    {F700HZ, 6, 3},
-    {F600HZ, 12, 0}
+    {F820HZ, 5, 2},
+    {F470HZ, 5, 2},
+    {F750HZ, 5, 2},
+    {F420HZ, 11, 0}
 };
-static const STR_ROGER_TONE RogerLift[] =
+static const STR_ROGER_TONE RogerPinball[] =
 {
-    {F600HZ, 6, 3},
-    {F700HZ, 6, 3},
-    {F800HZ, 6, 3},
-    {F900HZ, 12, 0}
+    {F590HZ, 3, 2},
+    {F420HZ, 3, 2},
+    {F720HZ, 3, 2},
+    {F630HZ, 3, 2},
+    {F950HZ, 9, 0}
 };
-static const STR_ROGER_TONE RogerAlternating[] =
+static const STR_ROGER_TONE RogerSwoopCheck[] =
 {
-    {F530HZ, 8, 3},
-    {F800HZ, 8, 3},
-    {F600HZ, 8, 3},
-    {F900HZ, 12, 0}
+    {F470HZ, 4, 3},
+    {F930HZ, 3, 2},
+    {F590HZ, 4, 5},
+    {F750HZ, 3, 2},
+    {F850HZ, 9, 0}
 };
 static const STR_ROGER_TONE RogerTrident[] =
 {
@@ -66,35 +68,34 @@ static const STR_ROGER_TONE RogerRadio[] =
     {F900HZ, 8, 5},
     {F700HZ, 15, 0}
 };
-static const STR_ROGER_TONE RogerReturn[] =
+static const STR_ROGER_TONE RogerSwing[] =
 {
-    {F800HZ, 7, 3},
-    {F530HZ, 7, 3},
-    {F800HZ, 7, 3},
-    {F660HZ, 12, 0}
+    {F560HZ, 7, 1},
+    {F820HZ, 3, 4},
+    {F660HZ, 8, 2},
+    {F860HZ, 6, 0}
 };
-static const STR_ROGER_TONE RogerGlide[] =
+static const STR_ROGER_TONE RogerEchoTap[] =
 {
-    {F530HZ, 5, 2},
-    {F600HZ, 5, 2},
-    {F660HZ, 5, 2},
-    {F750HZ, 5, 2},
-    {F800HZ, 9, 0}
+    {F900HZ, 4, 2},
+    {F720HZ, 4, 7},
+    {F900HZ, 2, 3},
+    {F720HZ, 2, 3},
+    {F600HZ, 10, 0}
 };
-
-static const STR_ROGER_TONE RogerReverseChirp[] =
+static const STR_ROGER_TONE RogerStagger[] =
 {
-    {F800HZ, 6, 2},
-    {F700HZ, 6, 2},
-    {F600HZ, 6, 2},
-    {F530HZ, 10, 0}
+    {F620HZ, 2, 2},
+    {F850HZ, 7, 3},
+    {F530HZ, 3, 6},
+    {F780HZ, 9, 0}
 };
-static const STR_ROGER_TONE RogerLongtail[] =
+static const STR_ROGER_TONE RogerOctaveFlip[] =
 {
-    {F530HZ, 8, 4},
-    {F800HZ, 8, 4},
-    {F660HZ, 8, 4},
-    {F900HZ, 16, 0}
+    {F440HZ, 5, 2},
+    {F800HZ, 5, 6},
+    {F480HZ, 4, 2},
+    {F930HZ, 10, 0}
 };
 static const STR_ROGER_TONE RogerTag[] =
 {
@@ -137,14 +138,12 @@ static const STR_ROGER_TONE RogerSiren[] =
     {F620HZ, 4, 2},
     {F470HZ, 12, 0}
 };
-static const STR_ROGER_TONE RogerRiser[] =
+static const STR_ROGER_TONE RogerMorseV[] =
 {
-    {F470HZ, 3, 1},
-    {F560HZ, 3, 1},
-    {F660HZ, 3, 1},
-    {F820HZ, 3, 1},
-    {F950HZ, 3, 1},
-    {F1100HZ, 10, 0}
+    {F800HZ, 3, 2},
+    {F800HZ, 3, 2},
+    {F800HZ, 3, 5},
+    {F950HZ, 11, 0}
 };
 
 static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count);
@@ -595,14 +594,14 @@ static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count)
         *count = sizeof(RogerPulse) / sizeof(RogerPulse[0]);
         return RogerPulse;
     case 4:
-        *count = sizeof(RogerCascade) / sizeof(RogerCascade[0]);
-        return RogerCascade;
+        *count = sizeof(RogerPlungeSkip) / sizeof(RogerPlungeSkip[0]);
+        return RogerPlungeSkip;
     case 5:
-        *count = sizeof(RogerLift) / sizeof(RogerLift[0]);
-        return RogerLift;
+        *count = sizeof(RogerPinball) / sizeof(RogerPinball[0]);
+        return RogerPinball;
     case 6:
-        *count = sizeof(RogerAlternating) / sizeof(RogerAlternating[0]);
-        return RogerAlternating;
+        *count = sizeof(RogerSwoopCheck) / sizeof(RogerSwoopCheck[0]);
+        return RogerSwoopCheck;
     case 7:
         *count = sizeof(RogerTrident) / sizeof(RogerTrident[0]);
         return RogerTrident;
@@ -610,17 +609,17 @@ static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count)
         *count = sizeof(RogerRadio) / sizeof(RogerRadio[0]);
         return RogerRadio;
     case 9:
-        *count = sizeof(RogerReturn) / sizeof(RogerReturn[0]);
-        return RogerReturn;
+        *count = sizeof(RogerSwing) / sizeof(RogerSwing[0]);
+        return RogerSwing;
     case 10:
-        *count = sizeof(RogerGlide) / sizeof(RogerGlide[0]);
-        return RogerGlide;
+        *count = sizeof(RogerEchoTap) / sizeof(RogerEchoTap[0]);
+        return RogerEchoTap;
     case 11:
-        *count = sizeof(RogerReverseChirp) / sizeof(RogerReverseChirp[0]);
-        return RogerReverseChirp;
+        *count = sizeof(RogerStagger) / sizeof(RogerStagger[0]);
+        return RogerStagger;
     case 12:
-        *count = sizeof(RogerLongtail) / sizeof(RogerLongtail[0]);
-        return RogerLongtail;
+        *count = sizeof(RogerOctaveFlip) / sizeof(RogerOctaveFlip[0]);
+        return RogerOctaveFlip;
     case 13:
         *count = sizeof(RogerTag) / sizeof(RogerTag[0]);
         return RogerTag;
@@ -640,8 +639,8 @@ static const STR_ROGER_TONE *RF_GetRogerPattern(U8 mode, U8 *count)
         *count = sizeof(RogerSiren) / sizeof(RogerSiren[0]);
         return RogerSiren;
     case 19:
-        *count = sizeof(RogerRiser) / sizeof(RogerRiser[0]);
-        return RogerRiser;
+        *count = sizeof(RogerMorseV) / sizeof(RogerMorseV[0]);
+        return RogerMorseV;
     default:
         *count = 0;
         return NULL;
@@ -1150,7 +1149,11 @@ extern void RF_RxTask(void)
 
             if (g_sysRunPara.sysRunMode != MODE_WEATHER)
             {
-                if (Rfic_CheckCtsState() == FALSE)
+                /* Tone scan puts the sub-audio block into detection mode, so the
+                   decoded tone no longer matches the programmed one. Gating on it
+                   would keep the receiver muted for the whole scan. */
+                if (g_sysRunPara.sysRunMode != MODE_SCAN_QT &&
+                    Rfic_CheckCtsState() == FALSE)
                 {
                     return;
                 }
@@ -1181,10 +1184,7 @@ extern void RF_RxTask(void)
             }
             LCD_BackLightSetOn();
             Rfic_SetAfout(ON);
-            if (g_sysRunPara.sysRunMode != MODE_SCAN_QT)
-            {
-                SpeakerSwitch(ON);
-            }
+            SpeakerSwitch(ON);
             g_sysRunPara.rfRxFlag.relayTailDetTime = 20;
 
             g_sysRunPara.rfRxFlag.rxReceiveOn = ON;
@@ -1233,7 +1233,8 @@ extern void RF_RxTask(void)
             sqCnt = 1;
             DtmfRstMatchTimer(0);
 
-            if (g_CurrentVfo->rx->dcsCtsType)
+            if (g_CurrentVfo->rx->dcsCtsType &&
+                g_sysRunPara.sysRunMode != MODE_SCAN_QT)
             {
                 if (Rfic_GetTail())
                 { // 
@@ -1290,7 +1291,7 @@ extern void RF_RxTask(void)
                     }
                 }
 
-                if (ctcsDetFlag != 1 && g_sysRunPara.sysRunMode != MODE_SCAN_QT)
+                if (ctcsDetFlag != 1)
                 {
                     SpeakerSwitch(ON);
                 }

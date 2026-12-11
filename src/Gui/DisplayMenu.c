@@ -221,22 +221,22 @@ const String *TxEndToneEnStr[] =
         "STANDARD",
         "CLASSIC",
         "PULSE",
-        "CASCADE",
-        "LIFT",
-        "ALTERNATING",
+        "PLUNGE SKIP",
+        "PINBALL",
+        "SWOOP CHECK",
         "TRIDENT",
         "M-RADIO",
-        "RETURN",
-        "GLIDE",
-        "REVERSE CHIRP",
-        "LONGTAIL",
+        "SWING",
+        "ECHO TAP",
+        "STAGGER",
+        "OCTAVE FLIP",
         "TAG",
         "SONAR",
         "DOUBLE TAP",
         "TRILL",
         "KNOCK",
         "SIREN",
-        "RISER"};
+        "MORSE V"};
 
 const String *PwrOnToneSelEnStr[] =
     {
