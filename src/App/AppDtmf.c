@@ -101,7 +101,7 @@ void InputDtmfCode(U8 codeData)
     }
     else
     {
-        BeepOut(BEEP_FMSW1);
+        BeepOut(BEEP_SWITCH);
         return;
     }
 
@@ -215,7 +215,7 @@ extern void KeyProcess_DtmfInput(U8 keyEvent)
             g_inputbuf.buf[g_inputbuf.len] = 0x00;
             // 
             DisplayInputDtmf();
-            BeepOut(BEEP_FMSW1);
+            BeepOut(BEEP_SWITCH);
         }
         else
         {
@@ -486,11 +486,6 @@ extern void DtmfSendCodeOn(U8 type)
 
 void DtmfReceiveSetup(void)
 {
-    if (g_sysRunPara.sysRunMode == MODE_WEATHER)
-    { // DTMF
-        return;
-    }
-
     Rfic_EnterDTMFMode(0);
     memset(dtmfInfo.code, 0xff, 16);
     dtmfInfo.cntRxDtmf = 0;

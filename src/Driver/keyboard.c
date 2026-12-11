@@ -221,7 +221,7 @@ extern U8 Key_GetRealEvent(void)
                 keyEvent = KEYID_SCAN;
                 break;  
             case KEYID_0:
-                keyEvent = KEYID_WX;
+                keyEvent = KEYID_NONE; /* long-press 0 was weather; removed */
                 break;     
             case KEYID_8:
                 keyEvent = KEYID_PWRSW;

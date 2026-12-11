@@ -100,7 +100,7 @@ extern void ScanStart(void)
 
     DisplayRadioHome();
 
-    VoiceBroadcastWithBeepLock(vo_scanbegin, BEEP_FMSW1);
+    VoiceBroadcastWithBeepLock(vo_scanbegin, BEEP_SWITCH);
     ScanNextChannel();
 }
 
@@ -236,14 +236,14 @@ extern void KeyProcess_Scan(U8 keyEvent)
     {
     case KEYID_UP:
         g_scanInfo.direction = SCAN_UP;
-        BeepOut(BEEP_FMUP);
+        BeepOut(BEEP_UP);
         g_scanInfo.scanTime = 0;
         ScanNextChannel();
         DisplayResetRxFlag();
         break;
     case KEYID_DOWN:
         g_scanInfo.direction = SCAN_DOWN;
-        BeepOut(BEEP_FMDOWN);
+        BeepOut(BEEP_DOWN);
         g_scanInfo.scanTime = 0;
         ScanNextChannel();
         DisplayResetRxFlag();

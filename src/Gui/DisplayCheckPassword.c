@@ -99,7 +99,7 @@ void App_CheckPowerOnPassword(void)
                        }
                        else
                        {
-                           BeepOut(BEEP_FMSW1);
+                           BeepOut(BEEP_SWITCH);
                        }
                        DisplayPassword();
                    }

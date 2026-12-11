@@ -52,7 +52,7 @@ const U8  RADIO_INFORM_DEFAULT[64] =
 
     0,                      
     0,                 
-    1,5,6,0,//4  
+    1,5,0,0,// side keys LIGHT, SOS, NONE, unused  
     0,//
     0x01, //
 

@@ -8,7 +8,6 @@ extern void App_10msTask(void)
     Spectrum_Task();
     KEY_ScanTask();
     PTT_ScanTask();
-    FmTaskFunc();
 }
 
 extern void App_50msTask(void)
@@ -16,7 +15,6 @@ extern void App_50msTask(void)
     g_50msFlag = FALSE;
 
     ScanTask();
-    WeatherScanTask();
     DualStandbyTask();
     StopWatchDisplayTime();
     LCD_CheckBackLight();
@@ -97,9 +95,6 @@ extern void AppRunTask(void)
             case MODE_MENU:
                 KeyProcess_Menu(keyEvent);
                 break;
-            case MODE_FM:
-                KeyProcess_Fm(keyEvent);
-                break;
             case MODE_MONI:
                 KeyProcess_Moni(keyEvent);
                 break;
@@ -111,9 +106,6 @@ extern void AppRunTask(void)
                 break;
             case MODE_SCAN_QT:
                 KeyProcess_ScanQt(keyEvent);
-                break;
-            case MODE_WEATHER:
-                KeyProcess_Weather(keyEvent);
                 break;
             case MODE_STOPWATCH:
                 KeyProcess_StopWatch(keyEvent);

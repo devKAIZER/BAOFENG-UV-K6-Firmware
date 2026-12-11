@@ -30,9 +30,7 @@
 //
 #define SCAN_LIST_ADDR            0xB000
 
-#define FM_IMFOS_ADDR             0XC000   ///   
-#define FM_SIDZE                  32
-#define FM_ADDR                   0xC000   //
+/* 0xC000 sector formerly held FM radio data; feature removed. */
 
 #define RF_MODEL_ADDR             0xD000  //
 

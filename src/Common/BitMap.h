@@ -117,9 +117,6 @@ extern const U8 iconSaveOk[];
 #define ICON_PROG_SIZEY           32
 extern const U8 iconProgrom[];
 
-#define ICON_WORK_WX_SIZEX        34
-#define ICON_WORK_WX_SIZEY        29
-extern const U8 iconWorkWeather[];
 
 #define ICON_MENU_SEL_SIZEX       6
 #define ICON_MENU_SEL_SIZEY       9

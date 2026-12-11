@@ -57,7 +57,6 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "PF2"},
         {vo_Null, "ABR"},
         {vo_Null, "AUTOLOCK"},
-        {vo_Null, "Radio Interrupt"},
         {vo_initialization, "Reset"},
         {vo_Null, "STOP WATCH"},
         {vo_Null, "VERSION"},
@@ -66,12 +65,6 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "350M TX"},
         {vo_Null, "UHF TX"},
         {vo_Null, "VHF TX"},
-};
-
-const STR_MENU_ITEM MenuFmList[] =
-    {
-        {vo_Null, "FM MEMCH"},
-        {vo_Null, "FM BAND"},
 };
 
 const String *VoxStr[] =
@@ -207,7 +200,6 @@ const String *SideKeyEnStr[] =
         "Scan On/Off",
         "VOX On/Off",
         "Alarm on/off",
-        "Radio on/off",
 };
 
 const String *RxEndTailSelEnStr[] =
@@ -257,40 +249,12 @@ const String *DualSelEnStr[] =
         "Tri-Watch",
         "Quad-Watch"};
 
-const String *FMBandItemStr[] =
-    {
-        "76-108Mhz",
-        "65-76Mhz",
-};
-
 const U8 PttIDDelay[] = {0, 1, 2, 4, 6, 8, 10};
 
 extern void Menu_GetSubItemString(U8 menuIndex)
 {
-    if (g_menuInfo.menuType == 1)
+    switch (menuIndex)
     {
-        switch (menuIndex)
-        {
-        case 0:
-            if (CheckFmChActive(g_menuInfo.selectedItem))
-            {
-                sprintf(disBuf, "CH-%02lu", (unsigned long)g_menuInfo.selectedItem + 1UL);
-            }
-            else
-            {
-                sprintf(disBuf, "%02lu", (unsigned long)g_menuInfo.selectedItem + 1UL);
-            }
-            break;
-        case 1:
-            sprintf(disBuf, "%s", FMBandItemStr[g_menuInfo.selectedItem]);
-        default:
-            break;
-        }
-    }
-    else
-    {
-        switch (menuIndex)
-        {
         case S_CHNAME:
             sprintf(disBuf, "%s", g_inputbuf.buf);
             break;
@@ -503,7 +467,6 @@ extern void Menu_GetSubItemString(U8 menuIndex)
         case S_PWR:
         case S_BUSYLOCK:
         case S_TAIL:
-        case S_FMINT:
         case S_TXBAND200:
         case S_TXBAND350:
         case S_TXBANDUHF:
@@ -519,7 +482,6 @@ extern void Menu_GetSubItemString(U8 menuIndex)
         default:
             break;
         }
-    }
 }
 
 extern void Menu_DisplayFreqError(void)
@@ -670,14 +632,7 @@ extern void UpdateMenuDisplay(void)
 {
     String lcdDisBuf[17] = {0}, headbuf[17] = {0};
 
-    if (g_menuInfo.menuType == 1)
-    {
-        snprintf(headbuf, sizeof(headbuf), "%s", MenuFmList[g_menuInfo.menuIndex].nameEn);
-    }
-    else
-    {
-        snprintf(headbuf, sizeof(headbuf), "%s", MenuList[g_menuInfo.menuIndex].nameEn);
-    }
+    snprintf(headbuf, sizeof(headbuf), "%s", MenuList[g_menuInfo.menuIndex].nameEn);
     TranStrToMiddle(lcdDisBuf, headbuf, 12);
     LCD_DisplayText(20, 16, (U8 *)lcdDisBuf, FONTSIZE_16x16, LCD_DIS_NORMAL);
 

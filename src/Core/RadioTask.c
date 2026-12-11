@@ -1049,11 +1049,6 @@ extern Boolean Rfic_CheckCtsState(void)
 {
     static U8 ctsCnt = 0;
 
-    if (g_sysRunPara.sysRunMode == MODE_WEATHER)
-    {
-        return TRUE;
-    }
-
     if (g_CurrentVfo->rx->dcsCtsType == SUBAUDIO_NONE && g_CurrentVfo->fhssFlag == 0)
     {
         return TRUE;
@@ -1104,14 +1099,7 @@ extern void RF_RxTask(void)
     switch (g_rfRxState)
     {
     case RX_READY:
-        if (g_sysRunPara.sysRunMode == MODE_WEATHER)
-        {
-            WeatherInit(g_radioInform.weatherNum);
-        }
-        else
-        {
-            Rfic_ConfigRxMode();
-        }
+        Rfic_ConfigRxMode();
         if (g_sysRunPara.moniFlag)
         {
             LedRxSwitch(LED_ON);
@@ -1147,7 +1135,6 @@ extern void RF_RxTask(void)
             g_sysRunPara.rfRxFlag.rxReceived = ON;
             LedRxSwitch(LED_ON);
 
-            if (g_sysRunPara.sysRunMode != MODE_WEATHER)
             {
                 /* Tone scan puts the sub-audio block into detection mode, so the
                    decoded tone no longer matches the programmed one. Gating on it
@@ -1172,11 +1159,6 @@ extern void RF_RxTask(void)
             }
 
             sqCnt = 0;
-            if (g_radioInform.fmInterrupt == 0 && g_sysRunPara.sysRunMode == MODE_FM)
-            { // 
-                return;
-            }
-            FmEnterSleepMode();
 
             if (g_sysRunPara.sysRunMode == MODE_MAIN)
             {
@@ -1205,7 +1187,7 @@ extern void RF_RxTask(void)
                 LedRxSwitch(LED_OFF);
             }
 
-            if (g_sysRunPara.sysRunMode == MODE_SCAN || g_sysRunPara.sysRunMode == MODE_FM || g_sysRunPara.sysRunMode == MODE_SCAN_QT)
+            if (g_sysRunPara.sysRunMode == MODE_SCAN || g_sysRunPara.sysRunMode == MODE_SCAN_QT)
             {
                 return;
             }

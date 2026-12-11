@@ -11,20 +11,11 @@ extern void ResetInputBuf(void)
 
 extern void ExitAllFunction(U8 flag)
 {
+    (void)flag; /* FM sleep/exit switches removed with FM radio */
     ResetInputBuf(); 
 
     ExitSearchFreqMode(1); 
-    ExitWeatherMode();
     ExitStopWatchMode();
-
-    if(g_sysRunPara.sysRunMode == MODE_FM)
-    {
-        FmEnterSleepMode();
-        if(flag)
-        {
-            FMSwitchExit();
-        }
-    }
 
     if(g_sysRunPara.sysRunMode == MODE_MENU)
     {
@@ -95,7 +86,7 @@ extern void DualModeFastSwitch(void)
 
     DisplayHomePage();
 
-    BeepOut(BEEP_FMSW1);
+    BeepOut(BEEP_SWITCH);
 }
 
 extern void ChDisModeFastSwitch(void)
@@ -117,7 +108,7 @@ extern void ChDisModeFastSwitch(void)
          {
              g_radioInform.channleDisB = (g_radioInform.channleDisB+1)%3;    
          }
-         BeepOut(BEEP_FMSW1);
+         BeepOut(BEEP_SWITCH);
          DisplayRadioHome();
     }
 }
@@ -134,7 +125,7 @@ extern void VoxSwitchOnOff(void)
     }
     //
     DisplayStateBar();
-    BeepOut(BEEP_FMSW1);
+    BeepOut(BEEP_SWITCH);
 }
 
 extern void VoxCheckTask(void)

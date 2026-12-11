@@ -81,23 +81,20 @@ OBJS += src/Driver/keyboard.o
 OBJS += src/Driver/NorFlash.o
 OBJS += src/Driver/RadioDataReset.o
 OBJS += src/Driver/RadioDataStorage.o
-OBJS += src/Driver/Rda5807.o
-OBJS += src/Driver/Sc5260.o
+OBJS += OBJS += src/Driver/Sc5260.o
 OBJS += src/Driver/Systick.o
 
 # Gui
 OBJS += src/Gui/DisplayBattery.o
 OBJS += src/Gui/DisplayCheckPassword.o
 OBJS += src/Gui/DisplayDtmf.o
-OBJS += src/Gui/DisplayFm.o
-OBJS += src/Gui/DisplayInputbox.o
+OBJS += OBJS += src/Gui/DisplayInputbox.o
 OBJS += src/Gui/DisplayMain.o
 OBJS += src/Gui/DisplayMenu.o
 OBJS += src/Gui/DisplayPowerOn.o
 OBJS += src/Gui/DisplayScanQT.o
 OBJS += src/Gui/DisplaySearch.o
-OBJS += src/Gui/DisplayWeather.o
-OBJS += src/Gui/LcdFillDot.o
+OBJS += OBJS += src/Gui/LcdFillDot.o
 
 # Interface
 OBJS += src/Interface/i2c.o
@@ -114,8 +111,7 @@ OBJS += src/BSP/kd32f328_it.o
 # App
 OBJS += src/App/AppAlarm.o
 OBJS += src/App/AppDtmf.o
-OBJS += src/App/AppFm.o
-OBJS += src/App/AppMain.o
+OBJS += OBJS += src/App/AppMain.o
 OBJS += src/App/AppMenu.o
 OBJS += src/App/AppMoni.o
 OBJS += src/App/AppScan.o
@@ -124,8 +120,7 @@ OBJS += src/App/AppSearch.o
 OBJS += src/App/AppStopWatch.o
 OBJS += src/App/AppSpectrum.o
 OBJS += src/App/AppTask.o
-OBJS += src/App/AppWeather.o
-OBJS += src/App/Battery.o
+OBJS += OBJS += src/App/Battery.o
 OBJS += src/App/DualStandby.o
 OBJS += src/App/main.o
 

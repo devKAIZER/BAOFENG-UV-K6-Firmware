@@ -1,7 +1,7 @@
 #ifndef __DISPLAYMENU_H
     #define __DISPLAYMENU_H
 
-#define MENU_MAX_CNT              58
+#define MENU_MAX_CNT              57
 
 typedef struct
 {
@@ -60,7 +60,6 @@ enum{
     S_SK2,
     S_ABR,  
     S_AUTOLK, 
-    S_FMINT,   
     S_RESET,    
     S_WATCH,
     S_INFO,

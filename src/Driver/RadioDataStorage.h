@@ -27,8 +27,6 @@ extern void Flash_SaveDtmfInfo(void);
 extern void Flash_SaveRfMoudelType(void);
 extern void Flash_ReadRfMoudelType(void);
 
-extern void Flash_ReadFmData(void);
-extern void Flash_SaveFmData(void);
 
 #endif
 

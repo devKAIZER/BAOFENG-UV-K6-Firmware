@@ -365,14 +365,14 @@ typedef struct
     U8   txOffTone;       //ROGER 0:OFF 1:STANDARD 2-19:custom patterns (2:CLASSIC 3:PULSE 4:CASCADE 5:LIFT 6:ALTERNATING 7:TRIDENT 8:M-RADIO 9:RETURN 10:GLIDE 11:REVERSE CHIRP 12:LONGTAIL 13:TAG 14:SONAR 15:DOUBLE TAP 16:TRILL 17:KNOCK 18:SIREN 19:RISER)
 
     U8   switchAB;        //     0:B       1:A
-    U8   fmEnale;         //FM  1: 0:
+    U8   remainFmEnale;   //reserved (FM radio removed)
     UNION_VM chOrVfoMode;    //4B 4A
     U8   keyLock;         //LOCK       0:       1: 
     UNION_FLAG2  OpFlag1;    //bit0~1:  :0:: 1:(logo)  2:2 3: 
                              //bit2~3:  : 0: 1:  2:
     U8   rtone;           //1750HzTone             
-    U8   weatheSwitch;    // 
-    U8   weatherAlert;    // 
+    U8   remainWxSwitch;  //reserved (weather removed)
+    U8   remainWxAlert;    // 
 
     U8   voxDelay;        // 0.5S -- 2.0S 0.1S
     U8   menuExitTime;    //
@@ -390,10 +390,10 @@ typedef struct
     U16  vfoScanRangeL;   //
     U16  vfoScanRangeH;   //
 
-    U8   fmInterrupt;     //  0:  1:
+    U8   remainFmInt;     //  0:  1:
     U8   txForbid;        // 0: 1:
     U8   userSideKey[4];  //4
-    U8   weatherNum;      //
+    U8   remainWxNum;      //
     U8   menuSet;         // bit0: bit1: GPS()
 
     U8   hangUpTime;      //
@@ -428,13 +428,6 @@ typedef struct
 }STR_ALARM;
 
 /***********************************************************************************/
-typedef struct
-{
-    U16  FmCurFreq;    //
-    U16  FmCHs[30];    //
-    U8   fmChNum;      //
-    U8   fmChVfo;      //
-} __attribute__( ( packed ) )STR_FMINFOS;
 
 /*----------------------------------------------------------------------------------------------------------
 

@@ -213,8 +213,6 @@ extern void RadioConfig_Init(void)
     }
     Flash_ReadDebugImfosData();
     DtmfInfoInit();
-    Flash_ReadFmData();
-    FmCheckChannelActive();
 }
 
 void ListFlagSet(U8  *listbuf,U16 Data,U8  val)

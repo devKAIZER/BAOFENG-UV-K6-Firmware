@@ -230,10 +230,6 @@ void ProgromWriteReadData(U8 flag)
                 memcpy(powerOnMsg, buf, 16);
                 Flash_SaveRadioImfosData();
                 break;
-            case FM_IMFOS_ADDR:
-                memcpy((U8 *)&g_FMInform.FmCurFreq, buf,64);
-                Flash_SaveFmData();
-                break;
             case RF_MODEL_ADDR:
                 memcpy((U8 *)&g_rfMoudel.moduleType, buf,5);
                 Flash_SaveRfMoudelType();
@@ -268,9 +264,6 @@ void ProgromWriteReadData(U8 flag)
             case 0x9040:
                 memset(&progromData0,0xFF,64);
                 memcpy(&progromData0, powerOnMsg, 16);
-                break;
-            case FM_IMFOS_ADDR:
-                memcpy(&progromData0,(U8 *)&g_FMInform.FmCurFreq, 64);
                 break;
             case RF_MODEL_ADDR:
                 memcpy(&progromData0,(U8 *)&g_rfMoudel.moduleType, 5);

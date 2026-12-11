@@ -21,7 +21,6 @@ enum
 
 typedef struct
 {
-    U8 menuType;
     U8 menuMaxItem;
     U8 isSubMenu;
     U8 menuIndex;
@@ -41,7 +40,6 @@ extern STR_MENUINFO g_menuInfo;
 extern void ResetMenuExitTime(void);
 extern void CheckExitMenu(void);
 extern void KeyProcess_Menu(U8 keyEvent);
-extern void EnterFMMenu(void);
 extern void FastEnterChMemMenu(void);
 extern void Menu_EnterMode(void);
 extern void Menu_ExitMode(void);

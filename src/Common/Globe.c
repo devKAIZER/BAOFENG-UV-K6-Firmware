@@ -3,7 +3,6 @@
 //
 STR_RADIOINFORM g_radioInform;
 STR_MONITOR_CONFIG g_monitorConfig;
-STR_FMINFOS g_FMInform;
 STR_SYSTEM  g_sysRunPara;
 STR_INPUTBOX g_inputbuf;
 

@@ -306,16 +306,16 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_radioInform.alarmMode;
         break;
     case S_SK1:
-        g_menuInfo.subMaxItem = 7;
-        g_menuInfo.selectedItem = g_radioInform.userSideKey[0];
+        g_menuInfo.subMaxItem = 6;
+        g_menuInfo.selectedItem = g_radioInform.userSideKey[0] > 5 ? 0 : g_radioInform.userSideKey[0];
         break;
     case S_SKL1:
-        g_menuInfo.subMaxItem = 7;
-        g_menuInfo.selectedItem = g_radioInform.userSideKey[1];
+        g_menuInfo.subMaxItem = 6;
+        g_menuInfo.selectedItem = g_radioInform.userSideKey[1] > 5 ? 0 : g_radioInform.userSideKey[1];
         break;
     case S_SK2:
-        g_menuInfo.subMaxItem = 7;
-        g_menuInfo.selectedItem = g_radioInform.userSideKey[2];
+        g_menuInfo.subMaxItem = 6;
+        g_menuInfo.selectedItem = g_radioInform.userSideKey[2] > 5 ? 0 : g_radioInform.userSideKey[2];
         break;
     case S_ABR:
         g_menuInfo.subMaxItem = 5;
@@ -324,10 +324,6 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
     case S_AUTOLK:
         g_menuInfo.subMaxItem = 4;
         g_menuInfo.selectedItem = g_radioInform.keyAutoLock;
-        break;
-    case S_FMINT:
-        g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_radioInform.fmInterrupt & 0x01;
         break;
     case S_RESET:
         g_menuInfo.subMaxItem = 2;
@@ -347,30 +343,6 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
     }
 }
 
-extern void Menu_GetFmSubItemPara(U8 menuIndex)
-{
-    g_menuInfo.inputMode = MENU_ONE_SELECT;
-    switch (menuIndex)
-    {
-    case 0:
-        g_menuInfo.subMaxItem = 30;
-        g_menuInfo.selectedItem = g_FMInform.fmChNum;
-        break;
-    case 1:
-    default:
-        g_menuInfo.subMaxItem = 2;
-        if (g_FMInform.fmChVfo == CHAN_MODE)
-        { // ŵģʽ
-            g_menuInfo.selectedItem = 0xFFFF;
-        }
-        else
-        {
-            g_menuInfo.selectedItem = fmInfo.band;
-        }
-        break;
-    }
-}
-
 extern void Menu_EnterMode(void)
 {
     ResetInputBuf();
@@ -384,7 +356,6 @@ extern void Menu_EnterMode(void)
     g_menuInfo.fastSelect = 0;
     g_menuInfo.fastInTime = 0;
     g_menuInfo.inputLen = 0;
-    g_menuInfo.menuType = 0;
     ResetMenuExitTime();
     g_sysRunPara.sysRunMode = MODE_MENU;
     Menu_GetSubItemPara(g_menuInfo.menuIndex);
@@ -441,14 +412,7 @@ extern void Menu_Up(void)
         {
             g_menuInfo.menuIndex = 0;
         }
-        if (g_menuInfo.menuType == 1)
-        {
-            Menu_GetFmSubItemPara(g_menuInfo.menuIndex);
-        }
-        else
-        {
-            Menu_GetSubItemPara(g_menuInfo.menuIndex);
-        }
+        Menu_GetSubItemPara(g_menuInfo.menuIndex);
     }
     Menu_Display();
 }
@@ -479,14 +443,7 @@ extern void Menu_Down(void)
         {
             g_menuInfo.menuIndex = g_menuInfo.menuMaxItem - 1;
         }
-        if (g_menuInfo.menuType == 1)
-        {
-            Menu_GetFmSubItemPara(g_menuInfo.menuIndex);
-        }
-        else
-        {
-            Menu_GetSubItemPara(g_menuInfo.menuIndex);
-        }
+        Menu_GetSubItemPara(g_menuInfo.menuIndex);
     }
     Menu_Display();
 }
@@ -814,7 +771,7 @@ extern void SaveChMemory(void)
 
                 tempCh.txDCSCTSNum = context->freqTx.dcsCtsNum;
                 LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
-                VoiceBroadcastWithBeepLock(vo_Txmemory, BEEP_FMUP);
+                VoiceBroadcastWithBeepLock(vo_Txmemory, BEEP_UP);
             }
             else
             {
@@ -823,7 +780,7 @@ extern void SaveChMemory(void)
 
                 LongIntoI2C((U8 *)&tempCh.rxFreq, context->freqRx.frequency);
                 LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
-                VoiceBroadcastWithBeepLock(vo_Rxmemory, BEEP_FMDOWN);
+                VoiceBroadcastWithBeepLock(vo_Rxmemory, BEEP_DOWN);
             }
 
             tempCh.chFlag3.Bit.b6 = context->wideNarrow; // խ
@@ -988,13 +945,13 @@ extern void EnterResetMode(void)
         if (g_keyScan.keyEvent == KEYID_EXIT)
         {
             Menu_ExitMode();
-            BeepOut(BEEP_FMDOWN);
+            BeepOut(BEEP_DOWN);
             return;
         }
 
         if (g_keyScan.keyEvent == KEYID_MENU)
         {
-            BeepOut(BEEP_FMUP);
+            BeepOut(BEEP_UP);
             break;
         }
 
@@ -1247,9 +1204,6 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
     case S_AUTOLK:
         g_radioInform.keyAutoLock = g_menuInfo.selectedItem;
         break;
-    case S_FMINT:
-        g_radioInform.fmInterrupt = g_menuInfo.selectedItem;
-        break;
     case S_RESET:
         EnterResetMode();
         break;
@@ -1263,23 +1217,6 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
     }
 }
 
-extern void Menu_SaveFmSelectItem(U8 menuIndex)
-{
-    switch (menuIndex)
-    {
-    case 0:
-        g_FMInform.FmCHs[g_menuInfo.selectedItem] = (U16)fmInfo.freq;
-        g_FMInform.fmChNum = g_menuInfo.selectedItem;
-        FmCheckChannelActive();
-        break;
-    case 1:
-    default:
-        fmInfo.band = g_menuInfo.selectedItem;
-        FmBandConfig();
-        break;
-    }
-}
-
 extern void Menu_PriorLevel(void)
 {
     ResetMenuExitTime();
@@ -1288,14 +1225,7 @@ extern void Menu_PriorLevel(void)
     {
         g_menuInfo.isSubMenu = 0;
         g_menuInfo.fastSelect = 0;
-        if (g_menuInfo.menuType == 1)
-        {
-            Menu_GetFmSubItemPara(g_menuInfo.menuIndex);
-        }
-        else
-        {
-            Menu_GetSubItemPara(g_menuInfo.menuIndex);
-        }
+        Menu_GetSubItemPara(g_menuInfo.menuIndex);
         if (g_menuInfo.inputMode == MENU_ONE_CHAR)
         {
             LCD_ClearWorkArea();
@@ -1305,16 +1235,8 @@ extern void Menu_PriorLevel(void)
     }
     else
     {
-        if (g_menuInfo.menuType == 1)
-        {
-            g_menuInfo.menuIndex = g_menuInfo.preIndex;
-            ResumeFmMode();
-        }
-        else
-        {
-            Menu_ExitMode();
-            BeepOut(BEEP_EXITMENU);
-        }
+        Menu_ExitMode();
+        BeepOut(BEEP_EXITMENU);
     }
 }
 
@@ -1338,14 +1260,7 @@ extern void Menu_EnterNextLevel(void)
         VoiceBroadcastWithBeepLock(vo_Confirm, BEEP_FASTSW);
 
         // ִв˵
-        if (g_menuInfo.menuType == 1)
-        {
-            Menu_SaveFmSelectItem(g_menuInfo.menuIndex);
-        }
-        else
-        {
-            Menu_SaveSelectItem(g_menuInfo.menuIndex);
-        }
+        Menu_SaveSelectItem(g_menuInfo.menuIndex);
 
         if (g_sysRunPara.sysRunMode != MODE_MENU)
         { // ִв˵󣬲ڲ˵ģʽֱ˳˵
@@ -1356,14 +1271,7 @@ extern void Menu_EnterNextLevel(void)
         g_menuInfo.fastSelect = 0;
 
         ResetInputBuf();
-        if (g_menuInfo.menuType == 1)
-        {
-            Menu_GetFmSubItemPara(g_menuInfo.menuIndex);
-        }
-        else
-        {
-            Menu_GetSubItemPara(g_menuInfo.menuIndex);
-        }
+        Menu_GetSubItemPara(g_menuInfo.menuIndex);
         Menu_Display();
     }
     else
@@ -1380,12 +1288,7 @@ extern void Menu_EnterNextLevel(void)
             return;
         }
 
-        if ((g_menuInfo.menuType == 1) && g_menuInfo.selectedItem == 0xFFFF)
-        {
-            VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_ERROR);
-            return;
-        }
-        else if (g_menuInfo.inputMode == MENU_ONE_CHAR)
+        if (g_menuInfo.inputMode == MENU_ONE_CHAR)
         {
             if (g_menuInfo.selectedItem == 0xFFFF)
             {
@@ -1417,15 +1320,7 @@ extern void CheckExitMenu(void)
 
     if (g_menuInfo.menuExitTime == 0)
     {
-        if (g_menuInfo.menuType == 1)
-        {
-            g_menuInfo.menuIndex = g_menuInfo.preIndex;
-            ResumeFmMode();
-        }
-        else
-        {
-            Menu_ExitMode();
-        }
+        Menu_ExitMode();
     }
 }
 
@@ -1544,14 +1439,7 @@ extern void Menu_KeyDigitalInput(U8 input)
         { // ѡ˵ģʽ
             g_menuInfo.menuIndex = selectVal;
 
-            if (g_menuInfo.menuType == 1)
-            {
-                Menu_GetFmSubItemPara(g_menuInfo.menuIndex);
-            }
-            else
-            {
-                Menu_GetSubItemPara(g_menuInfo.menuIndex);
-            }
+            Menu_GetSubItemPara(g_menuInfo.menuIndex);
         }
         else
         {
@@ -1577,33 +1465,13 @@ extern void DcsSwitchPolarity(void)
     if (g_menuInfo.selectedItem <= 105)
     { // лΪ
         g_menuInfo.selectedItem += 105;
-        BeepOut(BEEP_FMDOWN);
+        BeepOut(BEEP_DOWN);
     }
     else
     { // лΪ
         g_menuInfo.selectedItem -= 105;
-        BeepOut(BEEP_FMUP);
+        BeepOut(BEEP_UP);
     }
-    Menu_Display();
-}
-
-extern void EnterFMMenu(void)
-{
-    LCD_ClearWorkArea();
-
-    ResetInputBuf();
-    DualStandbyWorkOFF();
-    g_menuInfo.preIndex = g_menuInfo.menuIndex;
-    g_menuInfo.menuIndex = 0;
-    g_menuInfo.menuMaxItem = 2;
-    g_menuInfo.isSubMenu = 0;
-    g_menuInfo.fastSelect = 0;
-    g_menuInfo.fastInTime = 0;
-    g_menuInfo.inputLen = 0;
-    g_menuInfo.menuType = 1;
-    ResetMenuExitTime();
-    g_sysRunPara.sysRunMode = MODE_MENU;
-    Menu_GetFmSubItemPara(g_menuInfo.menuIndex);
     Menu_Display();
 }
 
@@ -1621,7 +1489,6 @@ extern void FastEnterChMemMenu(void)
     g_menuInfo.fastSelect = 0;
     g_menuInfo.fastInTime = 0;
     g_menuInfo.inputLen = 0;
-    g_menuInfo.menuType = 0;
     g_sysRunPara.sysRunMode = MODE_MENU;
     Menu_GetSubItemPara(g_menuInfo.menuIndex);
 
@@ -1664,13 +1531,13 @@ extern void KeyProcess_Menu(U8 keyEvent)
         {
             Menu_Up();
         }
-        BeepOut(BEEP_FMUP);
+        BeepOut(BEEP_UP);
         break;
     case KEYID_UP_CONTINUE:
         if (FastChangeVoice == 0)
         {
             FastChangeVoice = 1;
-            BeepOut(BEEP_FMUP);
+            BeepOut(BEEP_UP);
         }
         if (checkInputCharMode() == 0)
         {
@@ -1682,13 +1549,13 @@ extern void KeyProcess_Menu(U8 keyEvent)
         {
             Menu_Down();
         }
-        BeepOut(BEEP_FMDOWN);
+        BeepOut(BEEP_DOWN);
         break;
     case KEYID_DOWN_CONTINUE:
         if (FastChangeVoice == 0)
         {
             FastChangeVoice = 1;
-            BeepOut(BEEP_FMDOWN);
+            BeepOut(BEEP_DOWN);
         }
         if (checkInputCharMode() == 0)
         {
@@ -1699,7 +1566,7 @@ extern void KeyProcess_Menu(U8 keyEvent)
         if (g_menuInfo.inputMode == MENU_ONE_CHAR && (BackSpaceChar() == OK))
         {
             MenuShowInputChar();
-            BeepOut(BEEP_FMDOWN);
+            BeepOut(BEEP_DOWN);
         }
         else
         {
