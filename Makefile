@@ -1,10 +1,13 @@
-AS = arm-none-eabi-gcc
-CC = arm-none-eabi-gcc
-LD = arm-none-eabi-gcc
+AS = $(HOME)/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-gcc
+CC = $(HOME)/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-gcc
+LD = $(HOME)/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
 SIZE = arm-none-eabi-size
 
 GIT_HASH := $(shell git rev-parse --short HEAD)
+VERSION ?= alpha
+RELEASE_CHANNEL ?= alpha
+BUILD_TIME := $(shell date +%Y%m%d%H%M)
 
 ASFLAGS = -mcpu=cortex-m0 -mthumb -c
 
@@ -14,6 +17,14 @@ CFLAGS += -DGIT_HASH=\"$(GIT_HASH)\"
 LDFLAGS = -mcpu=cortex-m0 -Os -Wl,--gc-sections,--relax -mthumb --specs=nosys.specs --specs=nano.specs -Wl,-Map,linkmap.map -Wl,-T,kd32f328xb.ld
 
 TARGET = bf_uvk6
+
+ifeq ($(RELEASE_CHANNEL),official)
+CHANNEL_SUFFIX =
+else
+CHANNEL_SUFFIX =-$(RELEASE_CHANNEL)
+endif
+
+OUT_BIN = out/bfk6-kzr-$(VERSION)$(CHANNEL_SUFFIX)-$(BUILD_TIME).bin
 
 ifeq ($(OS),Windows_NT)
 TOP := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
@@ -40,7 +51,6 @@ OBJS =
 # Startup files
 OBJS += src/Libraries/CMSIS/Device/support/gcc/startup_kd32f328xb.o
 OBJS += src/Libraries/CMSIS/Device/system_kd32f328.o
-# OBJS += src/syscalls.o
 
 # StdPeriph_Driver
 OBJS += src/Libraries/StdPeriph_Driver/src/KD32f328_adc.o
@@ -81,20 +91,20 @@ OBJS += src/Driver/keyboard.o
 OBJS += src/Driver/NorFlash.o
 OBJS += src/Driver/RadioDataReset.o
 OBJS += src/Driver/RadioDataStorage.o
-OBJS += OBJS += src/Driver/Sc5260.o
+OBJS += src/Driver/Sc5260.o
 OBJS += src/Driver/Systick.o
 
 # Gui
 OBJS += src/Gui/DisplayBattery.o
 OBJS += src/Gui/DisplayCheckPassword.o
 OBJS += src/Gui/DisplayDtmf.o
-OBJS += OBJS += src/Gui/DisplayInputbox.o
+OBJS += src/Gui/DisplayInputbox.o
 OBJS += src/Gui/DisplayMain.o
 OBJS += src/Gui/DisplayMenu.o
 OBJS += src/Gui/DisplayPowerOn.o
 OBJS += src/Gui/DisplayScanQT.o
 OBJS += src/Gui/DisplaySearch.o
-OBJS += OBJS += src/Gui/LcdFillDot.o
+OBJS += src/Gui/LcdFillDot.o
 
 # Interface
 OBJS += src/Interface/i2c.o
@@ -111,7 +121,7 @@ OBJS += src/BSP/kd32f328_it.o
 # App
 OBJS += src/App/AppAlarm.o
 OBJS += src/App/AppDtmf.o
-OBJS += OBJS += src/App/AppMain.o
+OBJS += src/App/AppMain.o
 OBJS += src/App/AppMenu.o
 OBJS += src/App/AppMoni.o
 OBJS += src/App/AppScan.o
@@ -120,16 +130,19 @@ OBJS += src/App/AppSearch.o
 OBJS += src/App/AppStopWatch.o
 OBJS += src/App/AppSpectrum.o
 OBJS += src/App/AppTask.o
-OBJS += OBJS += src/App/Battery.o
+OBJS += src/App/Battery.o
 OBJS += src/App/DualStandby.o
 OBJS += src/App/main.o
-
 
 
 all: $(TARGET)
 	$(OBJCOPY) -O binary $< $<.bin
 	$(OBJCOPY) -O ihex $< $<.hex
 	$(SIZE) -B -d $<
+	@mkdir -p out
+	@rm -f out/bfk6-kzr-*.bin
+	cp $<.bin $(OUT_BIN)
+	@echo "Firmware saved as: $(OUT_BIN)"
 
 $(TARGET): $(OBJS)
 	$(LD) $(LDFLAGS) $^ -o $@ $(LIBS)
@@ -144,7 +157,7 @@ $(TARGET): $(OBJS)
 
 -include $(DEPS)
 
-rebuild: 
+rebuild:
 	rm -f $(TARGET).bin $(TARGET)
 	@make all
 
@@ -153,3 +166,4 @@ clean:
 	@find . -type f -name '*.i' -delete
 	@find . -name '*.s' -not -path './src/Libraries/CMSIS/Device/support/*' -delete
 	rm -rf linkmap.map
+	rm -f out/bfk6-kzr-*.bin

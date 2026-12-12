@@ -8,81 +8,112 @@ The firmware is written in C and is designed to be compiled using GCC through th
 
 ---
 
-## Features and Improvements
+## What Changed
 
-KZR Firmware includes several improvements and fixes to the original firmware, including:
+KZR Firmware adds features, removes some original behavior, and improves existing functions.
 
-* **S Meter + dBm Meter**
-
-  * Added an S Meter for receive signal strength in Single, Dual, Tri, and Quad Watch layouts.
-  * Displays an approximate dBm estimate between the existing per-band S1/S9 RSSI thresholds, using the conventional -121/-73 dBm references. It is not calibrated to the handset.
-  * Displays numeric endpoint estimates (-121 to -73) outside that range; the dBm field is blank before reception and `---` for invalid RSSI during reception.
-
-* **Roger Beep Audio Control**
-
-  * Reduced Roger Beep loudness independently from receive audio, speaker volume, keypad tones, voice prompts, microphone gain, and transmit power.
-  * Applied attenuation to the supported Local, Send, and Both Roger Beep paths without changing the tone sequence, frequency pattern, timing, or PTT release behavior.
-  * Lowered the pitch of the available non-standard Roger Beep presets while preserving their sequence and duration.
-  * Added six more Roger Beep presets (SONAR, DOUBLE TAP, TRILL, KNOCK, SIREN, RISER) plus new tone frequencies (420, 470, 560, 620, 720, 820, 860, 950, and 1100 Hz) for the presets that use them.
-
-* **RSSI Filtering and Squelch Hysteresis**
-
-  * Added RSSI exponential moving-average filtering to reduce display and squelch fluctuations.
-  * Added stateful squelch opening and closing thresholds to prevent rapid toggling near the squelch boundary.
-  * The meter uses the squelch-filtered RSSI when squelch is enabled, and raw RSSI when squelch is disabled.
-  * Reset filtering state across receiver, transmitter, and radio-mode transitions.
-
-* **Spectrum Analyzer**
-
-  * Added a menu-accessible spectrum analyzer for sequential frequency sweeps using the active VFO frequency step.
-  * Added a pre-scan range setup screen with a fixed `10.000 MHz` span.
-  * Supports UP/DOWN start-frequency adjustment and VFO-style numeric start-frequency entry.
-  * The end frequency is calculated automatically from the start frequency.
-  * Added live start, end, current, and peak frequency indicators.
-  * Added RSSI graphing, current-sweep peak detection, persistent peak tracking, and a graph peak marker.
-  * Added a peak-tuning action that stops scanning and tunes the receiver without transmitting.
-  * Preserved the existing exit behavior, returning from the live analyzer to the range setup screen.
-
-* **Single Watch UI**
-
-  * Added a Single Watch interface for improved radio status monitoring.
-
-* **Redesigned Dual Watch UI**
-
-  * Redesigned Watch interface for improved radio status monitoring.
-
-* **Multi-Watch Monitoring**
-
-  * Added Single, Dual-Watch, Tri-Watch, and Quad-Watch modes under the **Monitor** menu.
-  * Tri/Quad modes poll A, B, C, and D in order; the A/B function key advances the priority TX selection independently.
-  * Configure C and D as VFO or Memory from the appended Monitor C/D menu entries. Memory sources use an existing active memory channel; VFO receive frequencies and tuning steps are stored independently. C/D VFO tone, bandwidth, and power settings still use their corresponding A/B VFO profile; per-entry duplex-offset controls are not available.
-  * In Tri/Quad, the VFO/MR key switches the arrow-selected entry between VFO and Memory without changing its priority TX selection. A Memory switch is rejected when its channel assignment is unavailable.
-  * UP/DOWN, numeric frequency/channel entry, BAND, and scanning operate on the arrow-selected entry; memory scanning uses the existing scan list. VFO scan and tuning update that entry, and the final scan result is saved when scanning exits.
-  * During valid reception in Tri/Quad, `RX` marks only the entry currently opened by the receiver; the TX-priority arrow remains independent.
-  * Tri/Quad use one receiver sequentially, with roughly 100 ms idle dwell per source. The active source holds reception until squelch closes, and short transmissions on another source may be missed while it is not being polled. Transmit and scanning take priority; monitoring resumes afterward.
-
-* **Type Mismatch Fixes**
-
-  * Fixed type mismatches within the firmware source that could cause compilation issues or unexpected behavior.
-
-* **Boot Menu Fix**
-
-  * Fixed the broken boot menu functionality.
-
-* **DTMF Hang Fix**
-
-  * Fixed an issue with DTMF functionality that could cause the radio to hang or become unresponsive.
-
-* **Band Switching Fix**
-
-  * Fixed issues affecting band switching functionality.
+| Category | Summary |
+|---|---|
+| Added | S Meter + dBm Meter, Roger Beep audio control, RSSI filtering + squelch hysteresis, Spectrum Analyzer, Single Watch UI, redesigned Dual Watch UI, Multi-Watch monitoring, adjustable microphone gain, persistent VFO frequency-step settings |
+| Removed | No features were explicitly removed in this update |
+| Improved | Roger Beep loudness/tone/pitch, RSSI display and squelch behavior, Dual Watch UI, band switching, boot menu, DTMF, and type safety |
 
 ---
 
-## Firmware Diagram
+## Added Features
+
+### S Meter + dBm Meter
+
+* S Meter added for receive signal strength in Single, Dual, Tri, and Quad Watch layouts.
+* Approximate dBm estimate shown between the existing per-band S1/S9 RSSI thresholds, using the conventional -121/-73 dBm references. It is not calibrated to the handset.
+* Numeric endpoint estimates (-121 to -73) shown outside that range.
+* The dBm field is blank before reception and `---` for invalid RSSI during reception.
+
+### Roger Beep Audio Control
+
+* Roger Beep loudness reduced independently from receive audio, speaker volume, keypad tones, voice prompts, microphone gain, and transmit power.
+* Attenuation applied to the supported Local, Send, and Both Roger Beep paths without changing the tone sequence, frequency pattern, timing, or PTT release behavior.
+* Pitch lowered for the available non-standard Roger Beep presets while keeping their sequence and duration.
+* Six more Roger Beep presets added: SONAR, DOUBLE TAP, TRILL, KNOCK, SIREN, RISER.
+* New tone frequencies added for the presets that use them: 420, 470, 560, 620, 720, 820, 860, 950, and 1100 Hz.
+
+### RSSI Filtering and Squelch Hysteresis
+
+* RSSI exponential moving-average filtering added to reduce display and squelch fluctuations.
+* Stateful squelch opening and closing thresholds added to prevent rapid toggling near the squelch boundary.
+* The meter uses the squelch-filtered RSSI when squelch is enabled, and raw RSSI when squelch is disabled.
+* Filtering state reset across receiver, transmitter, and radio-mode transitions.
+
+### Spectrum Analyzer
+
+* Menu-accessible spectrum analyzer added for sequential frequency sweeps using the active VFO frequency step.
+* Pre-scan range setup screen added with a fixed `10.000 MHz` span.
+* UP/DOWN start-frequency adjustment supported, plus VFO-style numeric start-frequency entry.
+* End frequency calculated automatically from the start frequency.
+* Live start, end, current, and peak frequency indicators added.
+* RSSI graphing added, with current-sweep peak detection, persistent peak tracking, and a graph peak marker.
+* Peak-tuning action added: stops scanning and tunes the receiver without transmitting.
+* Existing exit behavior preserved, returning from the live analyzer to the range setup screen.
+
+### Single Watch UI
+
+* Single Watch interface added for improved radio status monitoring.
+
+### Redesigned Dual Watch UI
+
+* Watch interface redesigned for improved radio status monitoring.
+
+### Multi-Watch Monitoring
+
+* Single, Dual-Watch, Tri-Watch, and Quad-Watch modes added under the **Monitor** menu.
+* Tri/Quad modes poll A, B, C, and D in order; the A/B function key advances the priority TX selection independently.
+* C and D configurable as VFO or Memory from the appended Monitor C/D menu entries.
+  * Memory sources use an existing active memory channel.
+  * VFO receive frequencies and tuning steps are stored independently.
+  * C/D VFO tone, bandwidth, and power settings still use their corresponding A/B VFO profile.
+  * Per-entry duplex-offset controls are not available.
+* In Tri/Quad, the VFO/MR key switches the arrow-selected entry between VFO and Memory without changing its priority TX selection.
+  * A Memory switch is rejected when its channel assignment is unavailable.
+* UP/DOWN, numeric frequency/channel entry, BAND, and scanning operate on the arrow-selected entry.
+  * Memory scanning uses the existing scan list.
+  * VFO scan and tuning update that entry.
+  * The final scan result is saved when scanning exits.
+* During valid reception in Tri/Quad, `RX` marks only the entry currently opened by the receiver; the TX-priority arrow remains independent.
+* Tri/Quad use one receiver sequentially, with roughly 100 ms idle dwell per source.
+  * The active source holds reception until squelch closes.
+  * Short transmissions on another source may be missed while it is not being polled.
+  * Transmit and scanning take priority; monitoring resumes afterward.
+
+### Adjustable Microphone Gain
+
+* Microphone gain made adjustable.
+
+### Persistent VFO Frequency-Step Settings
+
+* VFO frequency-step settings made persistent.
+
+---
+
+## Improved Features
+
+* **Roger Beep Audio Control**
+  * Loudness, tone selection, and non-standard preset pitch improved.
+* **RSSI Display and Squelch Behavior**
+  * RSSI filtering and squelch hysteresis improved for steadier display and fewer toggles near the squelch boundary.
+* **Dual Watch UI**
+  * Watch interface redesigned for clearer radio status monitoring.
+* **Band Switching**
+  * Band switching issues fixed.
+* **Boot Menu**
+  * Broken boot menu functionality fixed.
+* **DTMF**
+  * DTMF issue that could cause hangs or unresponsive behavior fixed.
+* **Type Safety**
+  * Type mismatches in the firmware source fixed to reduce compilation issues and unexpected behavior.
+
+---
 
 ![KZR Firmware Diagram](docs/diagram.png)
-
 
 ---
 
@@ -302,7 +333,6 @@ cargo build --release
 ```
 
 > **Note:** Replace `/dev/ttyUSB0` with the serial port assigned to your programming cable and replace `kzr-firmware.bin` with the actual firmware filename.
-
 
 ---
 
