@@ -852,7 +852,7 @@ extern void RF_TxTask(void)
     }
 }
 
-   instead of S0 / -121 dBm. */
+/*   instead of S0 / -121 dBm. */
 const U8 RssiLevel[5][4] =
     {
         {135, 128, 124, 46}, // V
