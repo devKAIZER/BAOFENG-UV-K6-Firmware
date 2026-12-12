@@ -402,6 +402,7 @@ typedef struct
     U8   remain1;         
     U8   pwrPwdFlag;      //
     U8   pwrPassword[3];  //6,60
+    U8   alarmPattern;    //ALARM PATTERN 0:Wail 1:Yelp 2:Hi-Lo 3:Air Horn 4:Whoop 5:All Patterns
 
 }STR_RADIOINFORM;  
 

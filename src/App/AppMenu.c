@@ -196,7 +196,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = context->pttIdMode;
         break;
     case S_PTTLT:
-        g_menuInfo.subMaxItem = 7;
+        g_menuInfo.subMaxItem = 6;
         g_menuInfo.selectedItem = g_radioInform.pttIdTime;
         break;
     case S_SQL:
@@ -298,8 +298,12 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_radioInform.tailSwitch;
         break;
     case S_ALMOD:
-        g_menuInfo.subMaxItem = 2;
+        g_menuInfo.subMaxItem = 4;
         g_menuInfo.selectedItem = g_radioInform.alarmMode;
+        break;
+    case S_ALARMPATTERN:
+        g_menuInfo.subMaxItem = 6;
+        g_menuInfo.selectedItem = g_radioInform.alarmPattern;
         break;
     case S_SK1:
         g_menuInfo.subMaxItem = 6;
@@ -1167,6 +1171,9 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         break;
     case S_ALMOD:
         g_radioInform.alarmMode = g_menuInfo.selectedItem;
+        break;
+    case S_ALARMPATTERN:
+        g_radioInform.alarmPattern = g_menuInfo.selectedItem;
         break;
     case S_SK1:
         g_radioInform.userSideKey[0] = g_menuInfo.selectedItem;

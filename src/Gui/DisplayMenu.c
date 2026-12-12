@@ -51,6 +51,7 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Busylockout, "Busy Lockout"},
         {vo_Null, "Side Tone"},
         {vo_Null, "Alarm Mode"},
+        {vo_Null, "Alarm Pattern"},
         {vo_Null, "PF1"},
         {vo_Null, "PF1 LONG PRESS"},
         {vo_Null, "PF2"},
@@ -108,7 +109,17 @@ const String *AlmodEnStr[] =
     {
         "ON SITE",
         "SEND SOUND",
-        "SEND CODE"};
+        "SEND CODE",
+        "BOTH"};
+
+const String *AlarmPatternEnStr[] =
+    {
+        "Wail",
+        "Yelp",
+        "Hi-Lo",
+        "Air Horn",
+        "Whoop",
+        "All Patterns"};
 
 const String *ScanmodEnStr[] =
     {
@@ -419,6 +430,9 @@ extern void Menu_GetSubItemString(U8 menuIndex)
             break;
         case S_ALMOD:
             sprintf(disBuf, "%s", AlmodEnStr[g_menuInfo.selectedItem]);
+            break;
+        case S_ALARMPATTERN:
+            sprintf(disBuf, "%s", AlarmPatternEnStr[g_menuInfo.selectedItem]);
             break;
         case S_SK1:
         case S_SKL1:

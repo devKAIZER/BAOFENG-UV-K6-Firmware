@@ -1,7 +1,7 @@
 #ifndef __APPALARM_H
     #define __APPALARM_H
 
-enum{ALARM_LOCAL=0,ALARM_TONE,ALARM_CODE};
+enum{ALARM_LOCAL=0,ALARM_TONE,ALARM_CODE,ALARM_BOTH};
 
 extern STR_ALARM       alarmDat;
 /***************************************************************************/

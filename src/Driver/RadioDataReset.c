@@ -1,6 +1,6 @@
 #include "includes.h"
 
-const U8  RADIO_INFORM_DEFAULT[64] = 
+const U8  RADIO_INFORM_DEFAULT[65] = 
 {
     3, //     0 - 9
 	1, //     0:   1. 1:1  2. 1:2  3. 1:3  4. 1:4
@@ -61,6 +61,7 @@ const U8  RADIO_INFORM_DEFAULT[64] =
     0,    //, 0: 1: 
     0xFF, //8  GPS
     0,    //, 0: 1: 
+    0,    // ALARM PATTERN
     0X00, 0X00, 0X00, //60
 };
 
