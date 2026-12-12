@@ -852,13 +852,14 @@ extern void RF_TxTask(void)
     }
 }
 
+   instead of S0 / -121 dBm. */
 const U8 RssiLevel[5][4] =
     {
-        {135, 128, 124, 72}, // V
-        {101, 94, 90, 64},   // U
-        {108, 101, 97, 68},  // 220-260
-        {85, 78, 74, 48},    // 350-390
-        {132, 128, 124, 72}  // AM
+        {135, 128, 124, 46}, // V
+        {101, 94, 90, 46},   // U
+        {108, 101, 97, 50},  // 220-260
+        {85, 78, 74, 50},    // 350-390
+        {132, 128, 124, 64}  // AM
 };
 
 static U8 RadioSignalLevel(U16 rssi, U8 band)
@@ -873,9 +874,15 @@ static U8 RadioSignalLevel(U16 rssi, U8 band)
 
     low = RssiLevel[band][3];
     high = RssiLevel[band][0];
-    if (high <= low || rssi < low)
+    if (high <= low)
     {
         return 0;
+    }
+    /* Called only while squelch is open and audio is playing, so a nonzero
+       RSSI below S1 still floors at S1 rather than S0. */
+    if (rssi < low)
+    {
+        return 1;
     }
     if (rssi >= high)
     {
@@ -903,17 +910,24 @@ static S16 RadioSignalDbm(U16 rssi, U8 band)
     {
         return SIGNAL_DBM_INVALID;
     }
-    if (rssi < low)
-    {
-        return RSSI_DBM_S1_REFERENCE;
-    }
     if (rssi > high)
     {
         return RSSI_DBM_S9_REFERENCE;
     }
 
-    /* This S1-to-S9 reference mapping is an estimate, not handset calibration. */
+    /* This S1-to-S9 reference mapping is an estimate, not handset calibration.
+       Extrapolate a little below S1 for RSSI under the floor, clamped at
+       -127 dBm, so a weak audible signal does not stick at -121 dBm. */
     span = (U32)high - low;
+    if (rssi < low)
+    {
+        S32 dbm = (S32)RSSI_DBM_S1_REFERENCE -
+                  (S32)(((U32)(low - rssi) *
+                        (U32)(RSSI_DBM_S9_REFERENCE - RSSI_DBM_S1_REFERENCE) +
+                         span / 2U) / span);
+
+        return (S16)(dbm < -127 ? -127 : dbm);
+    }
     delta = ((U32)rssi - low) *
             (U32)(RSSI_DBM_S9_REFERENCE - RSSI_DBM_S1_REFERENCE);
     return (S16)(RSSI_DBM_S1_REFERENCE +
