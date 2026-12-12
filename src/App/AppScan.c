@@ -100,7 +100,7 @@ extern void ScanStart(void)
 
     DisplayRadioHome();
 
-    VoiceBroadcastWithBeepLock(vo_scanbegin, BEEP_SWITCH);
+    BeepOut(BEEP_SWITCH);
     ScanNextChannel();
 }
 
@@ -121,7 +121,7 @@ extern void ScanOff(void)
     g_rfRxState = RX_READY;
 
     DisplayRadioHome();
-    VoiceBroadcastWithBeepLock(vo_scanstop, BEEP_FASTSW);
+    BeepOut(BEEP_FASTSW);
 }
 
 extern void ScanTask(void)

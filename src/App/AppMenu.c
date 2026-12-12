@@ -224,10 +224,6 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.subMaxItem = 13;
         g_menuInfo.selectedItem = g_radioInform.totLevel;
         break;
-    case S_VOIC:
-        g_menuInfo.subMaxItem = 2;
-        g_menuInfo.selectedItem = g_radioInform.voiceSw;
-        break;
     case S_MENUEXIT:
         g_menuInfo.subMaxItem = 11;
         g_menuInfo.selectedItem = g_radioInform.menuExitTime;
@@ -361,7 +357,7 @@ extern void Menu_EnterMode(void)
     Menu_GetSubItemPara(g_menuInfo.menuIndex);
 
     Menu_Display();
-    VoiceBroadcastWithBeepLock(vo_Menu, BEEP_FASTSW);
+    BeepOut(BEEP_FASTSW);
 }
 
 extern void Menu_ExitMode(void)
@@ -528,14 +524,7 @@ void FreqTypeIn(U8 input)
 
     // 
     temp = g_inputbuf.buf[g_inputbuf.len - 1] - '0';
-    if (g_radioInform.voiceSw == 0)
-    {
-        BeepOut(BEEP_NULL);
-    }
-    else
-    {
-        Audio_PlayChanNum(temp);
-    }
+    BeepOut(BEEP_NULL);
 
     if (g_inputbuf.len == 6)
     {
@@ -569,14 +558,7 @@ void ChanlFreqTypeIn(U8 input)
 
     // 
     temp = g_inputbuf.buf[g_inputbuf.len - 1] - '0';
-    if (g_radioInform.voiceSw == 0)
-    {
-        BeepOut(BEEP_NULL);
-    }
-    else
-    {
-        Audio_PlayChanNum(temp);
-    }
+    BeepOut(BEEP_NULL);
 
     if (g_inputbuf.len == 6)
     {
@@ -771,7 +753,7 @@ extern void SaveChMemory(void)
 
                 tempCh.txDCSCTSNum = context->freqTx.dcsCtsNum;
                 LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
-                VoiceBroadcastWithBeepLock(vo_Txmemory, BEEP_UP);
+                BeepOut(BEEP_UP);
             }
             else
             {
@@ -780,7 +762,7 @@ extern void SaveChMemory(void)
 
                 LongIntoI2C((U8 *)&tempCh.rxFreq, context->freqRx.frequency);
                 LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
-                VoiceBroadcastWithBeepLock(vo_Rxmemory, BEEP_DOWN);
+                BeepOut(BEEP_DOWN);
             }
 
             tempCh.chFlag3.Bit.b6 = context->wideNarrow; // խ
@@ -912,7 +894,7 @@ extern void SaveChDelete(void)
             }
         }
     }
-    VoiceBroadcastWithBeepLock(vo_Confirm, BEEP_FASTSW);
+    BeepOut(BEEP_FASTSW);
 }
 
 extern void EnterResetMode(void)
@@ -1036,7 +1018,7 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
     case S_SFTD:
         if (context->chVfoMode == CHAN_MODE)
         {
-            VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_EXITMENU);
+            BeepOut(BEEP_EXITMENU);
         }
         else
         {
@@ -1047,7 +1029,7 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
     case S_OFFSE:
         if (context->chVfoMode == CHAN_MODE)
         {
-            VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_EXITMENU);
+            BeepOut(BEEP_EXITMENU);
         }
         else
         {
@@ -1117,9 +1099,6 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         break;
     case S_TOT:
         g_radioInform.totLevel = g_menuInfo.selectedItem;
-        break;
-    case S_VOIC:
-        g_radioInform.voiceSw = g_menuInfo.selectedItem;
         break;
     case S_MENUEXIT:
         g_radioInform.menuExitTime = g_menuInfo.selectedItem;
@@ -1257,7 +1236,7 @@ extern void Menu_EnterNextLevel(void)
             BeepOut(BEEP_NULL);
             return;
         }
-        VoiceBroadcastWithBeepLock(vo_Confirm, BEEP_FASTSW);
+        BeepOut(BEEP_FASTSW);
 
         // ִв˵
         Menu_SaveSelectItem(g_menuInfo.menuIndex);
@@ -1284,7 +1263,7 @@ extern void Menu_EnterNextLevel(void)
         }
         if (g_menuInfo.inputMode == MENU_ONE_NULL)
         { // ǰ˵ֻʾݣʱֱӷ
-            VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_EXITMENU);
+            BeepOut(BEEP_EXITMENU);
             return;
         }
 
@@ -1292,7 +1271,7 @@ extern void Menu_EnterNextLevel(void)
         {
             if (g_menuInfo.selectedItem == 0xFFFF)
             {
-                VoiceBroadcastWithBeepLock(vo_Cancel, BEEP_ERROR);
+                BeepOut(BEEP_ERROR);
                 return;
             }
             // Ļʾ
@@ -1307,7 +1286,7 @@ extern void Menu_EnterNextLevel(void)
         g_menuInfo.inputLen = 0;
 
         Menu_Display();
-        VoiceBroadcastWithBeepLock(MenuList[g_menuInfo.menuIndex].voiceId, BEEP_FASTSW);
+        BeepOut(BEEP_FASTSW);
     }
 }
 
@@ -1406,7 +1385,7 @@ extern void Menu_KeyDigitalInput(U8 input)
         }
 
         select = input - 0x30;
-        Audio_PlayChanNum(select);
+        BeepOut(BEEP_NULL);
         g_menuInfo.fastSelect = g_menuInfo.fastSelect * 10 + select;
 
         if (g_menuInfo.fastSelect >= maxItem)

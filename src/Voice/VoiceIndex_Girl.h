@@ -79,7 +79,6 @@
 #define  vo_ninety             0x89         
 #define  vo_and                0x89         
 
-#define  vo_switch_en          0x34         // 
 #define  vo_index_start        0x10         // 
 
 #endif

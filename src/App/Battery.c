@@ -130,15 +130,8 @@ extern void BatteryCheckTask(void)
 
         if (battery.flashTime == 0)
         {
-            if (g_radioInform.voiceSw == 0)
-            {
-                ResetTimeKeyLockAndPowerSave();
-                BeepOut(BEEP_LOWBAT);
-            }
-            else
-            {
-                Audio_PlayVoice(vo_Lowvoltage);
-            }
+            ResetTimeKeyLockAndPowerSave();
+            BeepOut(BEEP_LOWBAT);
         }
 
         return;

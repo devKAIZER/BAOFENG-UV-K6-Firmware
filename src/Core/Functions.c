@@ -48,7 +48,6 @@ extern void CheckAutoKeyLockTask(void)
                 {
                     g_radioInform.keyLock = 1;
                     DisplayUpdateLockFlag(1);
-                    Audio_PlayVoice(vo_keylock);
 				}
             }
         }
@@ -60,12 +59,10 @@ extern void KeyLockFunSwitch(void)
     if(g_radioInform.keyLock)
     {
         g_radioInform.keyLock = 0;
-        Audio_PlayVoice(vo_unlock);
     }
     else
     {
         g_radioInform.keyLock = 1;
-        Audio_PlayVoice(vo_keylock);
     }
 
     DisplayUpdateLockFlag(1);

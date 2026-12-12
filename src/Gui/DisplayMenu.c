@@ -34,7 +34,6 @@ const STR_MENU_ITEM MenuList[] =
         {vo_Null, "VOX Level"},
         {vo_Null, "VOX Delay"},
         {vo_Txovertime, "TX OVer Time"},
-        {vo_Null, "VOICE"},
         {vo_Null, "Menu HangTime"},
         {vo_Beepprompt, "BEEP PROMPT"},
         {vo_Null, "Roger Beep"},
@@ -462,7 +461,6 @@ extern void Menu_GetSubItemString(U8 menuIndex)
             break;
         case S_TXFORBID:
         case S_VOX:
-        case S_VOIC:
         case S_BEEP:
         case S_PWR:
         case S_BUSYLOCK:

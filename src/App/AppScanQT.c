@@ -237,7 +237,7 @@ extern void KeyProcess_ScanQt(U8 keyEvent)
         {
             SaveQTScanResult();
             ExitRemoteScanQTMode();
-            VoiceBroadcastWithBeepLock(vo_Confirm, BEEP_FASTSW);
+            BeepOut(BEEP_FASTSW);
         }
         else
         {

@@ -482,7 +482,7 @@ static void Radio_MonitorChannelChanged(U8 monitorIndex, U8 isScan,
         }
         if (broadcast == 0)
         {
-            Audio_PlayChanNum(Radio_GetMonitorMemoryChannel(monitorIndex) + 1U);
+            BeepOut(BEEP_NULL);
         }
     }
 
@@ -530,7 +530,7 @@ void ChannelNumChangeRead(U8  isScan,U8  isTypeIn)
     {
         if(!isTypeIn)
         {
-            Audio_PlayChanNum(g_ChannelVfoInfo.currentChannelNum+1);
+            BeepOut(BEEP_NULL);
         }
 
         Flash_SaveSystemRunData();
@@ -599,21 +599,12 @@ extern void ChannelDown(U8  isScan, U8  brocast)
 
 extern void ChannelNumTypeIn(STR_INPUTBOX *input)
 {
-    U8  temp;
     U16 tempNum;
 
     DisplayInputChNum();
 
     //
-    temp = input->buf[input->len-1] - 0x30;
-    if(g_radioInform.voiceSw == 0)
-	{
-	    BeepOut(BEEP_NULL);
-	}
-	else
-	{
-        Audio_PlayNumInQueue(temp);
-	}
+    BeepOut(BEEP_NULL);
 
     if(input->len == 3)
     {
@@ -946,16 +937,8 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
     DisplayInputVfoFreq();
 
     //
-    temp = input->buf[input->len-1] - 0x30;
 
-    if(g_radioInform.voiceSw == 0)
-	{
-	    BeepOut(BEEP_NULL);
-	}
-	else
-	{
-        Audio_PlayNumInQueue(temp);  
-	}
+    BeepOut(BEEP_NULL);
 
     if(input->len == 6)
     {
@@ -972,6 +955,8 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
             tempFreq *= 10;
             tempFreq += (input->buf[i] - 0x30);
         }
+
+        temp = input->buf[5] - 0x30;
 
         input->len = 0;
 
@@ -994,7 +979,7 @@ extern void VfoFreqTypeIn(STR_INPUTBOX *input)
         }
         else
         {
-            VoiceBroadcastWithBeepLock(vo_Cancel,BEEP_EXITMENU);
+            BeepOut(BEEP_EXITMENU);
         }
 
         if (g_radioInform.dualRxFlag < MONITOR_MODE_TRI ||
@@ -1082,11 +1067,9 @@ extern void Radio_SwitchChannelOrVfo(void)
         DisplayHomePage();
         if (source->chVfoMode == VFO_MODE)
         {
-            Audio_PlayVoice(vo_Freqmode);
         }
         else
         {
-            Audio_PlayVoice(vo_Channelmode);
         }
         return;
     }
@@ -1115,11 +1098,9 @@ extern void Radio_SwitchChannelOrVfo(void)
     RxReset();
     if(g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
     {
-        Audio_PlayVoice(vo_Freqmode);
     }
     else
     {
-        Audio_PlayVoice(vo_Channelmode);
     }
 }
 

@@ -842,7 +842,6 @@ extern void RF_TxTask(void)
         if (totEndPending)
         {
             totEndPending = 0;
-            Audio_PlayVoiceLock(vo_Txovertime);
             WaitPttRelease();
             DisplayRadioHome();
         }

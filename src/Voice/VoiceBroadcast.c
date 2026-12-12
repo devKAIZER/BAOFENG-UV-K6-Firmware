@@ -145,11 +145,6 @@ extern void Audio_PlayVoice(U8 Data)
         }   
         return;
     }
-    else
-    {
-        Data += vo_switch_en;
-    }
-
     if(voice.voiceState)
     {//
         Audio_PlayStop();
@@ -172,8 +167,6 @@ extern void Audio_PlayNumInQueue(U8 Data)
 	}
 
 	Data += vo_0;
-
-	Data += vo_switch_en;
 
 	if(voice.voiceCnt)
 	{

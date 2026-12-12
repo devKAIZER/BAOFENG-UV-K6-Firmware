@@ -10,7 +10,6 @@ void BeepPowerOn(void)
     }
     else if (g_radioInform.OpFlag1.Bit.b2 == 2)
     {
-        Audio_PlayVoiceLock(vo_Welcome);
         DelayMs(300);
     }
     else

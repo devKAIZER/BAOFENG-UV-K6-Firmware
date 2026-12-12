@@ -1,7 +1,7 @@
 #ifndef __DISPLAYMENU_H
     #define __DISPLAYMENU_H
 
-#define MENU_MAX_CNT              57
+#define MENU_MAX_CNT              56
 
 typedef struct
 {
@@ -37,7 +37,6 @@ enum{
     S_VOXLV, 
     S_VOXDLY,
     S_TOT,
-    S_VOIC,
     S_MENUEXIT,
     S_BEEP,
     S_ROGE, 
