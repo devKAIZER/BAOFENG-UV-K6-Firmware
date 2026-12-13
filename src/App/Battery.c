@@ -1,6 +1,11 @@
 #include "includes.h"
 
-const U8 TH_BATT_TAB[7] = {130, 139, 147, 156, 165, 183};
+/* Default battery thresholds in 8-bit ADC counts, low to high.
+   Entry [BATT_high] was missing (array had 6 values for 7 slots), so
+   voltList[6] was 0 and every reading above voltList[BATT_4] was
+   classified BATT_HIGH. 174 keeps the spacing of the other entries;
+   it must be checked against a multimeter on real hardware. */
+const U8 TH_BATT_TAB[7] = {130, 139, 147, 156, 165, 183, 174};
 const U8 *battIcon[] = {iconBatt1, iconBatt2, iconBatt3, iconBattFull, iconBattEmpty};
 STR_BATTERY battery;
 STR_POWERSAVE powerSave;
@@ -10,9 +15,26 @@ extern void BatteryInitLevel(void)
     memset(&battery, 0x00, sizeof(STR_BATTERY));
 
     SpiFlash_ReadBytes(DEV_BATT_ADDR, battery.voltList, BAT_LEVEL_NUM);
-    if (battery.voltList[0] == 0x00 || battery.voltList[0] == 0xff)
+    if (battery.voltList[0] == 0x00 || battery.voltList[0] == 0xff ||
+        battery.voltList[6] == 0x00 || battery.voltList[6] == 0xff ||
+        battery.voltList[6] <= battery.voltList[5])
     {
         memcpy(battery.voltList, TH_BATT_TAB, BAT_LEVEL_NUM);
+    }
+
+    /* TH_BATT_TAB is indexed low..high; keep the table strictly
+       increasing so a corrupt or all-FF flash image cannot invert
+       the LOW / LOWSTOP / HIGH decisions. */
+    {
+        U8 i;
+        for (i = 1; i < BAT_LEVEL_NUM; i++)
+        {
+            if (battery.voltList[i] <= battery.voltList[i - 1])
+            {
+                memcpy(battery.voltList, TH_BATT_TAB, BAT_LEVEL_NUM);
+                break;
+            }
+        }
     }
 
     BatteryGetLevel();
@@ -20,7 +42,9 @@ extern void BatteryInitLevel(void)
 
 extern Boolean CheckBatteryCanTx(void)
 {
-    if (battery.batteryLevel >= BATT_LOWSTOP)
+    /* BATT_HIGH (7) must not block TX: only LOWSTOP does. The old
+       ">= BATT_LOWSTOP" also blocked BATT_HIGH, i.e. a full battery. */
+    if (battery.batteryLevel == BATT_LOWSTOP)
     {
         return FALSE;
     }
@@ -70,46 +94,123 @@ void BatteryLowFlash(void)
     LCD_UpdateStateBar();
 }
 
-extern void BatteryGetLevel(void)
+/* Plain level for a filtered count, no hysteresis. */
+static ENUM_BATT BatteryLevelForVolt(U8 volt)
 {
-    UserADC_GetValOfBatt();
-    battery.CurVolt = UserADC_GetValOfBatt();
+    if (volt > battery.voltList[BATT_high])
+        return BATT_HIGH;
+    else if (volt > battery.voltList[BATT_4])
+        return BATT_FULL;
+    else if (volt > battery.voltList[BATT_3])
+        return BATT_LEVEL3;
+    else if (volt > battery.voltList[BATT_2])
+        return BATT_LEVEL2;
+    else if (volt > battery.voltList[BATT_1])
+        return BATT_LEVEL1;
+    else if (volt > battery.voltList[BATT_0])
+        return BATT_LOW;
+    else if (volt < battery.voltList[BATT_low])
+        return BATT_LOWSTOP;
+    else
+        return BATT_LOWFLASH;
+}
 
-    if (battery.CurVolt > battery.voltList[BATT_high])
+/* Hysteresis band in ADC counts (~2 counts, about 100 mV on the
+   existing scale). A level must be crossed by this margin before
+   the level changes, so a reading hovering on a threshold does
+   not flip the icon, the low-battery beep or the TX gate. Entering
+   the low zone is not delayed: warnings stay prompt. */
+#define BATT_HYST 2
+
+static ENUM_BATT BatteryLevelWithHysteresis(U8 volt, ENUM_BATT current)
+{
+    ENUM_BATT want = BatteryLevelForVolt(volt);
+    U8 threshold;
+
+    if (want == current)
     {
-        battery.batteryLevel = BATT_HIGH;
+        return current;
     }
-    else if (battery.CurVolt > battery.voltList[BATT_4])
+    if (current >= BATT_LOWFLASH && current <= BATT_LOWSTOP)
     {
-        battery.batteryLevel = BATT_FULL;
+        /* Recovery from the low zone needs volt above the BATT_0
+           threshold plus the band, so TX is not re-enabled on one
+           noisy sample. Staying in / entering the low zone is free. */
+        if (want > current &&
+            volt <= (U8)(battery.voltList[BATT_0] + BATT_HYST))
+        {
+            return current;
+        }
+        return want;
     }
-    else if (battery.CurVolt > battery.voltList[BATT_3])
+    if (want > current)
     {
-        battery.batteryLevel = BATT_LEVEL3;
-    }
-    else if (battery.CurVolt > battery.voltList[BATT_2])
-    {
-        battery.batteryLevel = BATT_LEVEL2;
-    }
-    else if (battery.CurVolt > battery.voltList[BATT_1])
-    {
-        battery.batteryLevel = BATT_LEVEL1;
-    }
-    else if (battery.CurVolt > battery.voltList[BATT_0])
-    {
-        battery.batteryLevel = BATT_LOW;
+        switch (current)
+        {
+        case BATT_LEVEL1: threshold = battery.voltList[BATT_1]; break;
+        case BATT_LEVEL2: threshold = battery.voltList[BATT_2]; break;
+        case BATT_LEVEL3: threshold = battery.voltList[BATT_3]; break;
+        case BATT_FULL:   threshold = battery.voltList[BATT_4]; break;
+        case BATT_HIGH:   return current;
+        default:          threshold = battery.voltList[BATT_0]; break;
+        }
+        if (volt <= (U8)(threshold + BATT_HYST))
+        {
+            return current;
+        }
     }
     else
     {
-        if (battery.CurVolt < battery.voltList[BATT_low])
+        /* Falling into the low zone (LOWFLASH/LOWSTOP) is exempt from
+           the band so the warning and TX block are not delayed. */
+        if (want >= BATT_LOWFLASH)
         {
-            battery.batteryLevel = BATT_LOWSTOP;
+            return want;
         }
-        else
+        switch (current)
         {
-            battery.batteryLevel = BATT_LOWFLASH;
+        case BATT_HIGH:   threshold = battery.voltList[BATT_high]; break;
+        case BATT_FULL:   threshold = battery.voltList[BATT_4]; break;
+        case BATT_LEVEL3: threshold = battery.voltList[BATT_3]; break;
+        case BATT_LEVEL2: threshold = battery.voltList[BATT_2]; break;
+        case BATT_LEVEL1: threshold = battery.voltList[BATT_1]; break;
+        case BATT_LOW:    threshold = battery.voltList[BATT_0]; break;
+        default:          threshold = battery.voltList[BATT_low]; break;
+        }
+        if (volt > (U8)(threshold - BATT_HYST))
+        {
+            return current;
         }
     }
+    return want;
+}
+
+extern void BatteryGetLevel(void)
+{
+    /* Discard the first conversion after a channel switch, then take
+       the averaged sample. */
+    UserADC_GetValOfBatt();
+    battery.CurVolt = UserADC_GetValOfBatt();
+
+    /* Light IIR filter in batDetDly (reused as the filtered count;
+       it was previously unused). BatteryCheckTask only calls this
+       outside TX / active RX / audio, at most every 500 ms, so a
+       brief TX dip is never sampled and a genuine drop settles
+       within a few samples. NOTE: batDetDly==0 also means a true
+       0-count sample would re-prime; 0 is far below any threshold
+       and only occurs with no battery fitted. */
+    if (battery.batDetDly == 0)
+    {
+        battery.batDetDly = battery.CurVolt;
+    }
+    else
+    {
+        S16 delta = (S16)battery.CurVolt - (S16)battery.batDetDly;
+        battery.batDetDly = (U8)((S16)battery.batDetDly + delta / 4);
+    }
+
+    battery.batteryLevel = BatteryLevelWithHysteresis(battery.batDetDly,
+                                                    battery.batteryLevel);
 }
 
 extern void BatteryCheckTask(void)
@@ -161,33 +262,69 @@ extern Boolean CheckPowerBusy(void)
 
 extern void PowerSaveTask(void)
 {
-    if (alarmDat.alarmStates || g_sysRunPara.sysRunMode == MODE_SCAN)
-    { // 
+    U8 level;
+
+    if (alarmDat.alarmStates || g_sysRunPara.sysRunMode != MODE_MAIN)
+    {
         return;
     }
 
-    if (g_radioInform.saveLevel == 0)
-    { // 
+    level = g_radioInform.saveLevel;
+    if (level == 0)
+    {
         return;
+    }
+    if (level > 4)
+    {
+        level = 4;
     }
 
     if (powerSave.time == 0)
     {
         if (powerSave.flag == ON)
         {
+            /* Wake: restore RX on the channel that is actually
+               monitored now, not g_ChannelVfoInfo.BandFlag, which
+               may be stale after a DualStandby channel switch.
+               Rfic_RxTxOnOffSetup(RFIC_RXON) resets the RSSI/squelch
+               filter (ResetSqlFilter), so no stale RSSI is reused
+               and the receiver settles before SQL is evaluated. */
+            Radio_SetBandFlagForFrequency(g_CurrentVfo->rx->frequency);
             powerSave.flag = OFF;
-
             powerSave.time = 3;
-
             RF_PowerSet(g_ChannelVfoInfo.BandFlag, PWR_RXON);
             Rfic_WakeUp();
             Rfic_RxTxOnOffSetup(RFIC_RXON);
+            ResetSqlLevel();
         }
         else
         {
-            powerSave.flag = ON;
-            powerSave.time = 8;
+            /* Sleep length follows the SAVE menu ratios documented
+               in PublType.h (1: 1:1, 2: 1:2, 3: 1:3, 4: 1:4) against
+               the 3-tick (300 ms) wake window: sleep = level * 3
+               ticks of 100 ms. The old code ignored saveLevel and
+               always slept 8 ticks, so SAVE 1 slept far longer than
+               its label and SAVE 4 no longer than SAVE 1. Longer
+               sleep is the user's explicit SAVE setting, not a
+               hidden change, and the risk of missing the start of
+               a transmission grows with it (see manual test plan).
 
+               Multi Monitor (Dual/Tri/Quad) keeps its ~100 ms dwell:
+               sleep at most one extra tick beyond the wake window
+               so no monitored source is skipped or starved. The
+               DualStandby switch itself is no longer blocked by
+               CheckPowerBusy in DualStandbyTask (see DualStandby.c)
+               -- it now switches only while awake and defers while
+               asleep, instead of consuming the dwell timer asleep. */
+            if (g_radioInform.dualRxFlag != MONITOR_MODE_SINGLE)
+            {
+                powerSave.time = 1;
+            }
+            else
+            {
+                powerSave.time = (U16)(level * 3U);
+            }
+            powerSave.flag = ON;
             RF_PowerSet(g_ChannelVfoInfo.BandFlag, PWR_OFF);
             Rfic_RxTxOnOffSetup(RFIC_IDLE);
             Rfic_Sleep();

@@ -236,15 +236,24 @@ void SPI2_Init(void)
 
 uint8_t UserADC_GetValOfBatt(void)
 {
-    uint8_t adcDat;
+    uint32_t sum = 0;
+    uint8_t i;
 
-    ADC1->CHSELR = 0;
-    ADC_ChannelConfig(ADC1, ADC_Channel_1, ADC_SampleTime_239_5Cycles);
-    ADC_StartOfConversion(ADC1);
-    while(ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC) == RESET);
-    ADC_ClearFlag(ADC1, ADC_FLAG_EOC);
-    adcDat = (ADC_GetConversionValue(ADC1) >> 4);
-	return adcDat;
+    /* Average 4 conversions of the 12-bit ADC, then round down to 8 bits.
+       A single truncated sample made the displayed voltage and the level
+       thresholds jitter by one count. Channel 1 (PA1) is the battery
+       divider input; the divider ratio and VDDA are in the mV conversion
+       in DisplayBattery.c, not here. */
+    for (i = 0; i < 4; i++)
+    {
+        ADC1->CHSELR = 0;
+        ADC_ChannelConfig(ADC1, ADC_Channel_1, ADC_SampleTime_239_5Cycles);
+        ADC_StartOfConversion(ADC1);
+        while(ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC) == RESET);
+        ADC_ClearFlag(ADC1, ADC_FLAG_EOC);
+        sum += ADC_GetConversionValue(ADC1);
+    }
+    return (uint8_t)(((sum + 2U) / 4U + 8U) >> 4);
 }
 
 uint8_t UserADC_GetValOfVox(void)

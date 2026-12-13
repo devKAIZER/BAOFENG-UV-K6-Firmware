@@ -136,12 +136,22 @@ extern void ResetDualRxTime(void)
 
 extern void DualStandbyTask(void)
 {
-
     if (dualStandby.dualOnFlag == OFF || dualStandby.dualRxTime)
-    { // 
+    {
         return;
     }
     if (DtmfGetMatchStatue())
+    {
+        return;
+    }
+    /* While the receiver sleeps (SAVE), do not consume the 100 ms dwell
+       and do not switch channels: the wake in PowerSaveTask restores
+       RX on the currently monitored channel and resets the squelch
+       filter, and the switch happens on the next awake tick with a
+       full dwell. The old "return after dualRxTime=100" meant the
+       dwell could expire entirely asleep and a channel could be
+       skipped as if it had been checked. */
+    if (CheckPowerBusy() == ON)
     {
         return;
     }
@@ -150,11 +160,6 @@ extern void DualStandbyTask(void)
 
     if (g_rfRxState != GET_CALL)
     { // Wait Rx Mode
-        return;
-    }
-
-    if (CheckPowerBusy() == ON)
-    { // 
         return;
     }
     if (g_radioInform.dualRxFlag == MONITOR_MODE_DUAL)

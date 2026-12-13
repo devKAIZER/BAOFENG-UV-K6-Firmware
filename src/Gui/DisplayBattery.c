@@ -10,7 +10,11 @@ void DisplayBatteryVol(U8 reFlash)
 
     adc = UserADC_GetValOfBatt();
 
-    mv = ((U32)adc * 3300 * 374) / (255 * 100);
+    /* 8-bit ADC count -> battery mV. 3300 mV is the assumed VDDA and
+       374/100 is the assumed divider ratio (existing constants, kept;
+       verify against a multimeter before trusting absolute accuracy).
+       Add half the divisor so the result rounds instead of truncating. */
+    mv = (((U32)adc * 3300U * 374U) + 12750U) / (255U * 100U);
 
     sprintf(
         (char *)buf,
