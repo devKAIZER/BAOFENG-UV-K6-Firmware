@@ -4,20 +4,57 @@ STR_REMOTESCANQT g_ScanQTInfo;
 
 extern void EnterRemoteScanQTMode(void)
 {
-    // 
+    STR_CH_VFO_INFO *source;
+
+    /* Resolve the selected entry (A/B/C/D) before DualStandbyWorkOFF()
+       resets g_CurrentVfo to the A/B work channel. Called from the menu,
+       so the menu context holds the selected entry; outside the menu,
+       fall back to the operation entry. */
+    if (g_sysRunPara.sysRunMode == MODE_MENU)
+    {
+        g_ScanQTInfo.monitorIndex = Radio_MenuContextIndex();
+        source = Radio_MenuContextGet();
+    }
+    else
+    {
+        g_ScanQTInfo.monitorIndex = Radio_GetOperationMonitorIndex();
+        source = Radio_GetMonitorChannel(g_ScanQTInfo.monitorIndex);
+        if (source == NULL)
+        {
+            source = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+        }
+    }
+    g_ScanQTInfo.context = source;
+
     DualStandbyWorkOFF();
 
-    // 
     if (g_sysRunPara.sysRunMode == MODE_MENU)
     {
         Menu_ExitMode();
     }
     ResetInputBuf();
 
+    /* Menu_ExitMode() refreshes the C/D entries from flash, so re-resolve
+       the pointer (same index) and tune the receiver to it, like
+       ScanStart() does. */
+    source = Radio_GetMonitorChannel(g_ScanQTInfo.monitorIndex);
+    if (source == NULL)
+    {
+        source = g_ScanQTInfo.context;
+    }
+    g_ScanQTInfo.context = source;
+    g_CurrentVfo = source;
+    Radio_SetBandFlagForFrequency(source->rx->frequency);
+    RxReset();
+
     g_sysRunPara.sysRunMode = MODE_SCAN_QT;
-    memset(&g_ScanQTInfo, 0, sizeof(g_ScanQTInfo));
     g_ScanQTInfo.timeOut = 30;
     g_ScanQTInfo.state = SCANQT_STEPUP;
+    g_ScanQTInfo.dcsCtsType = 0;
+    g_ScanQTInfo.dcsCtsDat = 0;
+    g_ScanQTInfo.dcsIndex = 0;
+    g_ScanQTInfo.isStandarDCS = 0;
+    g_ScanQTInfo.dcsInverted = 0;
 
     QTScanDisplayHome();
 }
@@ -29,7 +66,19 @@ extern void ExitRemoteScanQTMode(void)
     ResetInputBuf();
     DualStandbyWorkOFF();
 
-    // 
+    if (g_ScanQTInfo.context != NULL)
+    {
+        /* Return tuning to the entry the scan ran on; DualStandbyWorkOFF()
+           above reset it to the A/B work channel. */
+        STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(g_ScanQTInfo.monitorIndex);
+        if (source != NULL)
+        {
+            g_CurrentVfo = source;
+            Radio_SetBandFlagForFrequency(source->rx->frequency);
+            RxReset();
+        }
+    }
+
     DisplayRadioHome();
 }
 
@@ -181,51 +230,46 @@ extern void TaskRemoteScanQT(void)
 
 extern void SaveQTScanResult(void)
 {
+    STR_CH_VFO_INFO *context = g_ScanQTInfo.context;
+
+    if (context == NULL)
+    {
+        return;
+    }
+    /* The C/D pointers are re-created by Radio_MonitorConfigRefresh();
+       re-resolve by index so a refresh cannot stale the pointer. */
+    {
+        STR_CH_VFO_INFO *source = Radio_GetMonitorChannel(g_ScanQTInfo.monitorIndex);
+        if (source != NULL)
+        {
+            context = source;
+            g_ScanQTInfo.context = source;
+        }
+    }
+
     if (g_ScanQTInfo.dcsCtsType == SUBAUDIO_CTS)
     {
-        if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
-        {
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = g_ScanQTInfo.dcsCtsDat;
-            g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].vfoFlag.Byte &= 0xFE;
-        }
-        else
-        {
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = g_ScanQTInfo.dcsCtsDat;
-            g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Byte &= 0xFE;
-        }
+        context->freqRx.dcsCtsNum = (U16)g_ScanQTInfo.dcsCtsDat;
+        context->freqRx.dcsCtsType = SUBAUDIO_CTS;
+        context->fhssFlag = 0;
     }
-    else if (g_ScanQTInfo.dcsCtsType > SUBAUDIO_CTS)
+    else if (g_ScanQTInfo.dcsCtsType > SUBAUDIO_CTS &&
+             g_ScanQTInfo.isStandarDCS == 1 &&
+             g_ScanQTInfo.dcsIndex < 211)
     {
-        if (g_ScanQTInfo.isStandarDCS == 1)
-        {
-            if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == VFO_MODE)
-            {
-                if (g_ScanQTInfo.dcsIndex < 211)
-                {                                                                             // 
-                    g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].vfoFlag.Byte &= 0xFE; // 
-                    g_ChannelVfoInfo.vfoInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = g_ScanQTInfo.dcsIndex;
-                }
-            }
-            else
-            {
-                if (g_ScanQTInfo.dcsIndex < 211)
-                {                                                                                 // 
-                    g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].chFlag3.Byte &= 0xFE; // 
-                    g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxDCSCTSNum = g_ScanQTInfo.dcsIndex;
-                }
-            }
-        }
-    }
-    ChannleVfoDataInit(g_ChannelVfoInfo.switchAB, 0);
-
-    if (g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].chVfoMode == CHAN_MODE)
-    {
-        Flash_SaveChannelData(g_ChannelVfoInfo.currentChannelNum, (U8 *)&g_ChannelVfoInfo.channelInfo[g_ChannelVfoInfo.switchAB].rxFreq, g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB].channelName);
+        context->freqRx.dcsCtsNum = g_ScanQTInfo.dcsIndex;
+        context->freqRx.dcsCtsType = GetCTSDCSType(g_ScanQTInfo.dcsIndex);
+        context->fhssFlag = 0;
     }
     else
     {
-        Flash_SaveVfoData(g_ChannelVfoInfo.switchAB);
+        return;
     }
+
+    /* Persists the channel record or the VFO record (and, for C/D VFO,
+       g_monitorConfig frequency/step) of the entry the scan ran on. */
+    Radio_MenuContextSave();
+    g_CurrentVfo = context;
 }
 
 extern void KeyProcess_ScanQt(U8 keyEvent)

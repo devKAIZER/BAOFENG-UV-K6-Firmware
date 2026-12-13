@@ -25,8 +25,11 @@ typedef struct
     U8 isStandarDCS;
     U16 dcsIndex;
     U8 dcsInverted;
+    U8 monitorIndex; /* 0=A, 1=B, 2=C, 3=D: entry selected on entry */
+    STR_CH_VFO_INFO *context; /* entry the tone scan listens on */
 } STR_REMOTESCANQT;
 
+extern STR_REMOTESCANQT g_ScanQTInfo;
 extern void EnterRemoteScanQTMode(void);
 extern void ExitRemoteScanQTMode(void);
 extern void TaskRemoteScanQT(void);
