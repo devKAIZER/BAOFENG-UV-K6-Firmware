@@ -5,26 +5,23 @@ OBJCOPY = arm-none-eabi-objcopy
 SIZE = arm-none-eabi-size
 
 GIT_HASH := $(shell git rev-parse --short HEAD)
-VERSION ?= alpha
-RELEASE_CHANNEL ?= alpha
-BUILD_TIME := $(shell date +%Y%m%d%H%M)
+VERSION ?= v1.0.0
+RELEASE_CHANNEL ?= official
+
+CHANNEL_UPPER := $(shell echo $(RELEASE_CHANNEL) | tr '[:lower:]' '[:upper:]')
 
 ASFLAGS = -mcpu=cortex-m0 -mthumb -c
 
 CFLAGS = -mcpu=cortex-m0 -mthumb -c -Os -ffunction-sections -fdata-sections -Wall -save-temps=obj
 CFLAGS += -DGIT_HASH=\"$(GIT_HASH)\"
+CFLAGS += -DFW_VERSION=\"$(VERSION)\"
+CFLAGS += -DCHANNEL_$(CHANNEL_UPPER)
 
 LDFLAGS = -mcpu=cortex-m0 -Os -Wl,--gc-sections,--relax -mthumb --specs=nosys.specs --specs=nano.specs -Wl,-Map,linkmap.map -Wl,-T,kd32f328xb.ld
 
 TARGET = bf_uvk6
 
-ifeq ($(RELEASE_CHANNEL),official)
-CHANNEL_SUFFIX =
-else
-CHANNEL_SUFFIX =-$(RELEASE_CHANNEL)
-endif
-
-OUT_BIN = out/bfk6-kzr-$(VERSION)$(CHANNEL_SUFFIX)-$(BUILD_TIME).bin
+OUT_BIN = out/bfk6-kzr-$(VERSION)-$(RELEASE_CHANNEL).bin
 
 ifeq ($(OS),Windows_NT)
 TOP := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
@@ -134,13 +131,13 @@ OBJS += src/App/Battery.o
 OBJS += src/App/DualStandby.o
 OBJS += src/App/main.o
 
+.PHONY: all clean clean-objs rebuild
 
 all: $(TARGET)
 	$(OBJCOPY) -O binary $< $<.bin
 	$(OBJCOPY) -O ihex $< $<.hex
 	$(SIZE) -B -d $<
 	@mkdir -p out
-	@rm -f out/bfk6-kzr-*.bin
 	cp $<.bin $(OUT_BIN)
 	@echo "Firmware saved as: $(OUT_BIN)"
 
@@ -153,17 +150,15 @@ $(TARGET): $(OBJS)
 %.o: %.S
 	$(AS) $(ASFLAGS) $< -o $@
 
-.FORCE:
-
 -include $(DEPS)
 
-rebuild:
-	rm -f $(TARGET).bin $(TARGET)
-	@make all
-
-clean:
+clean-objs:
 	rm -f $(TARGET).bin $(TARGET).hex $(TARGET) $(OBJS) $(DEPS)
 	@find . -type f -name '*.i' -delete
 	@find . -name '*.s' -not -path './src/Libraries/CMSIS/Device/support/*' -delete
 	rm -rf linkmap.map
+
+rebuild: clean-objs all
+
+clean: clean-objs
 	rm -f out/bfk6-kzr-*.bin
