@@ -41,16 +41,8 @@ extern void QTScanDisplayStatus(U8 status)
     sprintf( disBuf, " TONE SCAN  "  );
     LCD_DisplayText(17,28,(U8 *)&disBuf,FONTSIZE_12x12,LCD_DIS_NORMAL);
 
-    if(status == 0)
-    {
-        sprintf( disBuf, "    STOP    "  );
-    }
-    else
-    {
-        sprintf( disBuf, "  RUNNING   "  );
-    }
-    LCD_DisplayText(49,28,(U8 *)&disBuf,FONTSIZE_12x12,LCD_DIS_NORMAL);
-
+    /* Status must not overwrite the tone result row (49,28); keep the
+       tone visible there. Only the title row is refreshed here. */
     LCD_UpdateWorkAre();
 }
 
@@ -91,5 +83,6 @@ extern void QTScanDisplayHome(void)
             (unsigned long)(frequency % 100000U));
     LCD_DisplayText(30,28,(U8 *)&disBuf,FONTSIZE_16x16,LCD_DIS_NORMAL);
     
+    QTScanDisplay(SUBAUDIO_NONE, 0, 0);
     QTScanDisplayStatus(0);
 }

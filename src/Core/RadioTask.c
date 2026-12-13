@@ -1104,6 +1104,15 @@ extern void RF_RxTask(void)
         return;
     }
 
+    /* Tone Scan owns the RF setup (Rfic_ScanQT_Enable). Re-running
+       Rfic_ConfigRxMode() from RX_READY would program the channel's own
+       tone over the scan mode and stop detection, so leave the RF alone
+       while the scan is active. */
+    if (g_sysRunPara.sysRunMode == MODE_SCAN_QT)
+    {
+        return;
+    }
+
     if (Audio_CheckBusy() || alarmDat.alarmStates)
     {
         return;

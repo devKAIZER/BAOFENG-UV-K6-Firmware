@@ -28,6 +28,10 @@ extern void EnterRemoteScanQTMode(void)
 
     DualStandbyWorkOFF();
 
+    SpeakerSwitch(OFF);
+    Rfic_SetAfout(OFF);
+    LedRxSwitch(LED_OFF);
+
     if (g_sysRunPara.sysRunMode == MODE_MENU)
     {
         Menu_ExitMode();
@@ -45,6 +49,9 @@ extern void EnterRemoteScanQTMode(void)
     g_ScanQTInfo.context = source;
     g_CurrentVfo = source;
     Radio_SetBandFlagForFrequency(source->rx->frequency);
+    /* The STEPUP state tunes the receiver through Rfic_ScanQT_Enable().
+       Do not program the channel's own CTCSS/DCS here: the scan needs the
+       subaudio block in scan mode, not locked to a stored tone. */
     RxReset();
 
     g_sysRunPara.sysRunMode = MODE_SCAN_QT;
@@ -84,8 +91,6 @@ extern void ExitRemoteScanQTMode(void)
 
 extern void TaskRemoteScanQT(void)
 {
-    static U8 sqCnt = 0;
-
     if (g_sysRunPara.sysRunMode != MODE_SCAN_QT)
     {
         return;
@@ -97,59 +102,33 @@ extern void TaskRemoteScanQT(void)
         break;
 
     case SCANQT_STEPUP:
-        if (Rfic_GetSQLinkState() == FALSE)
-        {
-            sqCnt = 0;
-            break;
-        }
-        else
-        {
-            if (sqCnt < 5)
-            {
-                sqCnt++;
-                break;
-            }
-        }
-
+        /* Do not gate the detector on the squelch: the subaudio block
+           reports a tone when one is present, and polling it directly
+           (like Search Frequency does) also works when the squelch is
+           closed or the squelch threshold is set high. */
         Rfic_ScanQT_Enable(g_ScanQTInfo.dcsInverted);
         QTScanDisplayStatus(1);
-        sqCnt = 0;
+        g_ScanQTInfo.timeOut = 30;
         g_ScanQTInfo.state = SCANQT_WAIT;
         break;
 
     case SCANQT_WAIT:
-        if (Rfic_GetSQLinkState() == FALSE)
+        g_ScanQTInfo.dcsCtsDat = Rfic_GetCtsDcsData();
+        if (g_ScanQTInfo.dcsCtsDat == 0)
         {
-            if (sqCnt < 5)
+            if (g_ScanQTInfo.timeOut != 0)
             {
-                sqCnt++;
-                break;
+                g_ScanQTInfo.timeOut--;
             }
             else
             {
-                QTScanDisplayStatus(0);
+                g_ScanQTInfo.dcsInverted = !g_ScanQTInfo.dcsInverted;
+                g_ScanQTInfo.timeOut = 30;
                 g_ScanQTInfo.state = SCANQT_STEPUP;
-                break;
             }
-        }
-        else
-        {
-            sqCnt = 0;
-        }
-
-        if (g_ScanQTInfo.timeOut != 0)
-        {
-            g_ScanQTInfo.timeOut--;
-        }
-        else
-        {
-            g_ScanQTInfo.dcsInverted = !g_ScanQTInfo.dcsInverted;
-            g_ScanQTInfo.timeOut = 30;
-            g_ScanQTInfo.state = SCANQT_STEPUP;
             break;
         }
 
-        g_ScanQTInfo.dcsCtsDat = Rfic_GetCtsDcsData();
         if (g_ScanQTInfo.dcsCtsDat != 0)
         {
             g_ScanQTInfo.dcsCtsType = Rfic_GetSCtsDcsType();
@@ -160,13 +139,14 @@ extern void TaskRemoteScanQT(void)
             }
             if (g_ScanQTInfo.dcsCtsType == SUBAUDIO_CTS)
             {
-                g_ScanQTInfo.dcsCtsDat = g_ScanQTInfo.dcsCtsDat * 10 * 10000 / 206489;
-                if (g_ScanQTInfo.dcsCtsDat > 600)
+                U32 rawCtcss = g_ScanQTInfo.dcsCtsDat * 10 * 10000 / 206489;
+                g_ScanQTInfo.dcsCtsDat = rawCtcss;
+                if (rawCtcss > 600)
                 {
-                    g_ScanQTInfo.dcsCtsDat =
-                        CheckIsStandardCTCSS(g_ScanQTInfo.dcsCtsDat);
-                    if (g_ScanQTInfo.dcsCtsDat != 0)
+                    U32 stdCtcss = CheckIsStandardCTCSS(rawCtcss);
+                    if (stdCtcss != 0)
                     {
+                        g_ScanQTInfo.dcsCtsDat = stdCtcss;
                         LCD_BackLightSetOn();
                         ResetTimeKeyLockAndPowerSave();
                         QTScanDisplay(SUBAUDIO_CTS,
@@ -174,13 +154,16 @@ extern void TaskRemoteScanQT(void)
                     }
                     else
                     {
+                        QTScanDisplay(SUBAUDIO_CTS, rawCtcss, 0);
                         g_ScanQTInfo.dcsCtsType = SUBAUDIO_NONE;
+                        g_ScanQTInfo.dcsCtsDat = 0;
                     }
                 }
                 else
                 {
                     QTScanDisplay(SUBAUDIO_NONE, 0, 0);
                     g_ScanQTInfo.dcsCtsType = SUBAUDIO_NONE;
+                    g_ScanQTInfo.dcsCtsDat = 0;
                 }
             }
             else
@@ -188,6 +171,15 @@ extern void TaskRemoteScanQT(void)
                 U32 tempDCS;
 
                 tempDCS = CheckIsStandardDCS(g_ScanQTInfo.dcsCtsDat);
+                /* Inverted DCS is transmitted as the bitwise complement of
+                   the normal Golay codeword. The receiver in inverted mode
+                   may hand back either form, so try the complemented data
+                   too before giving up, keeping the polarity in dcsInverted. */
+                if (tempDCS == 0 && g_ScanQTInfo.dcsInverted)
+                {
+                    tempDCS = CheckIsStandardDCS(
+                        (~g_ScanQTInfo.dcsCtsDat) & 0x007FFFFF);
+                }
                 if (tempDCS != 0)
                 {
                     g_ScanQTInfo.dcsCtsDat = tempDCS;
@@ -205,11 +197,10 @@ extern void TaskRemoteScanQT(void)
                 }
                 else
                 {
-                    g_ScanQTInfo.dcsCtsType = SUBAUDIO_NONE;
-                    g_ScanQTInfo.dcsCtsDat = 0;
-                    g_ScanQTInfo.dcsIndex = 0;
                     g_ScanQTInfo.isStandarDCS = 0;
-                    QTScanDisplay(SUBAUDIO_NONE, 0, 0);
+                    g_ScanQTInfo.dcsIndex = 0;
+                    QTScanDisplay(g_ScanQTInfo.dcsCtsType,
+                                  g_ScanQTInfo.dcsCtsDat, 0);
                 }
             }
 
@@ -217,6 +208,22 @@ extern void TaskRemoteScanQT(void)
                 g_ScanQTInfo.isStandarDCS == 1)
             {
                 g_ScanQTInfo.state = SCANQT_STOP;
+            }
+            else
+            {
+                /* A non-standard tone was seen; keep looking, and switch
+                   DCS polarity after the time-out so the other polarity
+                   gets a chance too. */
+                if (g_ScanQTInfo.timeOut != 0)
+                {
+                    g_ScanQTInfo.timeOut--;
+                }
+                else
+                {
+                    g_ScanQTInfo.dcsInverted = !g_ScanQTInfo.dcsInverted;
+                    g_ScanQTInfo.timeOut = 30;
+                    g_ScanQTInfo.state = SCANQT_STEPUP;
+                }
             }
         }
 

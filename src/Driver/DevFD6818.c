@@ -1695,10 +1695,15 @@ U8  Rfic_GetSCtsDcsType(void)
 
 void Rfic_ScanQT_Enable(U8 dcsInverted)
 {
+    Rfic_SwitchFM_AM(ModeFM);
+    RF_PowerSet(g_ChannelVfoInfo.BandFlag, PWR_OFF);
     Rfic_RxTxOnOffSetup(RFIC_IDLE);
     Rfic_WriteWord(0x37, REG_37 | 0x0F | BIT9);
+    Rfic_BandInitial(g_CurrentVfo->rx->frequency);
+    Rfic_SQLSetup();
     Rfic_WriteWord(0x51, 0x0300 | (dcsInverted ? BIT13 : 0));
     Rfic_RxTxOnOffSetup(RFIC_RXON);
+    RF_PowerSet(g_ChannelVfoInfo.BandFlag, PWR_RXON);
 }
 
 void Rfic_ScanQT_Disable(void)
