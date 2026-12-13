@@ -479,27 +479,30 @@ void Rfic_GpioFlash( U8  gpiox )
 
 }
 
-U8 Rfic_GetTxPAPara(void)
+U8  Rfic_GetTxPAPara(void)
 {
     U8 index = 0;
     U8 *bufAPC = NULL;
     U32 calcFreq;
+    U8 txPower;
+
+    txPower = Radio_TxPowerSanitize(g_CurrentVfo->txPower);
 
     calcFreq = g_CurrentVfo->tx->frequency / 100000;
     if(g_CurrentVfo->tx->frequency >= 40000000)
     {
         index = (calcFreq - 400) / 10;
-        bufAPC = TXPWR_U_400[g_CurrentVfo->txPower];
+        bufAPC = TXPWR_U_400[txPower];
     }
     else if(g_CurrentVfo->tx->frequency >= 30000000)
     {
         index = (calcFreq - 350) / 5;
-        bufAPC = TXPWR_U_350[g_CurrentVfo->txPower];
+        bufAPC = TXPWR_U_350[txPower];
     }
     else if(g_CurrentVfo->tx->frequency >= 20000000)
     {
         index = (calcFreq - 200) / 5;
-        bufAPC = TXPWR_V_200[g_CurrentVfo->txPower];
+        bufAPC = TXPWR_V_200[txPower];
     }
     else if(g_CurrentVfo->tx->frequency >= 13000000)
     {
@@ -508,11 +511,15 @@ U8 Rfic_GetTxPAPara(void)
         {
             index = 15;
         }
-        bufAPC = TXPWR_V_136[g_CurrentVfo->txPower];
+        bufAPC = TXPWR_V_136[txPower];
     }
     if (bufAPC == NULL)
     {
         return 0;
+    }
+    if(index >= 16)
+    {
+        index = 15;
     }
     return bufAPC[index];
 }
@@ -529,7 +536,7 @@ void Rfic_SetPA(U16 dat)
     else
     {
         temp1 = dat << 8;
-        Rfic_WriteWord( 0x36, temp1 | tblPAGain[g_CurrentVfo->txPower % 3] );// REG_36[7]: 1:Enable PACTL output  0:Disable
+        Rfic_WriteWord( 0x36, temp1 | tblPAGain[Radio_TxPowerSanitize(g_CurrentVfo->txPower) % 3] );// REG_36[7]: 1:Enable PACTL output  0:Disable
     }
 }
 
@@ -756,6 +763,17 @@ void  Rfic_Init(void)
     Rfic_WriteWord(0x7B,0x8420);
 
     Rfic_WriteWord(0x19,0x1041); //MIC AGC
+
+    /* TX voice gain, digital gain 1: REG_97[13:8] mic_sens_gain,
+       0 = mute, 63 = max, 0.5 dB/step (FD6818 programming guide).
+       Reset value is 42 (REG_97 = 0x0AA8); use 48 for +3 dB.
+       +3 dB (was +6 dB = 54) leaves more headroom before clipping,
+       so loud speech distorts less. This gain is after the ADC: the
+       analog mic PGA (REG_18) and the VOX threshold stay unchanged.
+       All other REG_97 bits preserved. */
+    temp = Rfic_ReadWord(0x97) & 0xC0FF;
+    temp |= (U16)(48U << 8);
+    Rfic_WriteWord(0x97, temp);
 
     Rfic_WriteWord(0x2A,0x4F18);// 
 
