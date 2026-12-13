@@ -282,6 +282,26 @@ void  CTCSS_WithRfic(U32 CTS_Data, U8  sw_fhss)
     }
 }
 
+/* Stored DCS numbers are list positions, not codes: 1..105 = N codes
+   in list order, 106..210 = the same codes inverted. The Golay encoder
+   needs the real octal code from DCS_TAB (e.g. D205N is position 34 but
+   code 0205). Feeding the position to the encoder sends and checks a
+   wrong pattern, so no other radio can hear DCS and we hear none.
+   The position range also carries the polarity, unlike the TX type,
+   which broke RX decoding when RX and TX polarity differed. */
+static U16 DcsStoredIndexToCode(U32 storedNum)
+{
+    if (storedNum >= 1U && storedNum <= 105U)
+    {
+        return DCS_TAB[storedNum - 1U];
+    }
+    if (storedNum >= 106U && storedNum <= 210U)
+    {
+        return DCS_TAB[storedNum - 106U];
+    }
+    return (U16)storedNum;
+}
+
 void  DTCSS_WithRfic(U32 DCS_Code, U8 flagLearning)
 {
     U16  mask=0x8000;
@@ -289,11 +309,11 @@ void  DTCSS_WithRfic(U32 DCS_Code, U8 flagLearning)
 
     if(flagLearning == 0)
     {
-        PREDCS_CODE = DCS_Code & (~BIT15);
+        PREDCS_CODE = DcsStoredIndexToCode(DCS_Code & (~BIT15));
         GOLAY_ENCODE(PREDCS_CODE); 
-        PREDCS_CODE = DCS_Code & (~BIT15);
+        PREDCS_CODE = DcsStoredIndexToCode(DCS_Code & (~BIT15));
         DCSCale(g_CurrentVfo->fhssFlag, hoping_freq, PREDCS_CODE);    
-        if(g_CurrentVfo->tx->dcsCtsType == SUBAUDIO_DCS_I)
+        if(DCS_Code >= 106U && DCS_Code <= 210U)
         {
             mask = 0xA000;
         }

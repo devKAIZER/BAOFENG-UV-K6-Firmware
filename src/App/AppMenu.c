@@ -90,7 +90,18 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
     case S_RXCTS:
         g_menuInfo.inputMode = MENU_ONE_CTCSS;
         g_menuInfo.subMaxItem = 51;
-        g_menuInfo.selectedItem = loadCtcssVal(context->rx->dcsCtsNum);
+        /* One stored number holds CTCSS, DCS or none (type from its
+           range). A DCS value must read as OFF here, not as Hz:
+           loadCtcssVal(17) showed D114N channels as "1.7Hz". */
+        if (context->freqRx.dcsCtsType == SUBAUDIO_CTS)
+        {
+            g_menuInfo.selectedItem = loadCtcssVal(context->freqRx.dcsCtsNum);
+        }
+        else
+        {
+            g_menuInfo.selectedItem = 0;
+            g_menuInfo.inputVal = 0;
+        }
         break;
     case S_RXDCS:
         g_menuInfo.inputMode = MENU_ONE_DECODE;
@@ -113,7 +124,15 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
     case S_TXCTS:
         g_menuInfo.inputMode = MENU_ONE_CTCSS;
         g_menuInfo.subMaxItem = 51;
-        g_menuInfo.selectedItem = loadCtcssVal(context->tx->dcsCtsNum);
+        if (context->freqTx.dcsCtsType == SUBAUDIO_CTS)
+        {
+            g_menuInfo.selectedItem = loadCtcssVal(context->freqTx.dcsCtsNum);
+        }
+        else
+        {
+            g_menuInfo.selectedItem = 0;
+            g_menuInfo.inputVal = 0;
+        }
         break;
     case S_TXDCS:
         g_menuInfo.inputMode = MENU_ONE_DECODE;
@@ -121,7 +140,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         if ((context->tx->dcsCtsNum & 0xA0000000) == 0XA0000000)
         { // ̶Ϊ211
             g_menuInfo.selectedItem = 211;
-            g_sysRunPara.decoderCode = context->rx->dcsCtsNum;
+            g_sysRunPara.decoderCode = context->tx->dcsCtsNum;
         }
         else if (context->tx->dcsCtsNum > 210)
         {
@@ -624,35 +643,53 @@ extern void SaveRadioFreq(U8 tx)
 extern void SaveRadioCtcss(U8 tx)
 {
     U16 ctcss;
-    STR_CH_VFO_INFO *context;
+    U32 *num;
+    U8 *type;
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
+    if (tx)
+    {
+        num = &context->freqTx.dcsCtsNum;
+        type = &context->freqTx.dcsCtsType;
+    }
+    else
+    {
+        num = &context->freqRx.dcsCtsNum;
+        type = &context->freqRx.dcsCtsType;
+    }
 
     if (g_menuInfo.inputVal)
     {
-        ctcss = g_menuInfo.inputVal;
+        if (g_menuInfo.inputVal > 26000U)
+        {
+            return;
+        }
+        ctcss = (U16)g_menuInfo.inputVal;
+        /* A leftover number from the other tone menu must not be saved
+           as a CTCSS value. */
+        if (GetCTSDCSType(ctcss) != SUBAUDIO_CTS)
+        {
+            return;
+        }
+    }
+    else if (g_menuInfo.selectedItem)
+    {
+        ctcss = CTCS_TAB[g_menuInfo.selectedItem];
     }
     else
     {
-        if (g_menuInfo.selectedItem)
-        {
-            ctcss = CTCS_TAB[g_menuInfo.selectedItem];
-        }
-        else
-        {
-            ctcss = 0;
-        }
+        ctcss = 0;
     }
 
-    context = Radio_MenuContextGet();
-    if (tx)
+    /* OFF on a DCS channel means the menu was only opened and confirmed:
+       keep the DCS code instead of clearing it. */
+    if (ctcss == 0 && *type != SUBAUDIO_NONE && *type != SUBAUDIO_CTS)
     {
-        context->freqTx.dcsCtsNum = ctcss;
-        context->freqTx.dcsCtsType = GetCTSDCSType(ctcss);
+        return;
     }
-    else
-    {
-        context->freqRx.dcsCtsNum = ctcss;
-        context->freqRx.dcsCtsType = GetCTSDCSType(ctcss);
-    }
+
+    *num = ctcss;
+    *type = GetCTSDCSType(ctcss);
     // A standard tone replaces any stored DCS-learn flag.
     context->fhssFlag = 0;
 }
@@ -660,28 +697,40 @@ extern void SaveRadioCtcss(U8 tx)
 extern void SaveRadioDcs(U8 tx)
 {
     U16 dcs;
-    STR_CH_VFO_INFO *context;
+    U32 *num;
+    U8 *type;
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
+    if (tx)
+    {
+        num = &context->freqTx.dcsCtsNum;
+        type = &context->freqTx.dcsCtsType;
+    }
+    else
+    {
+        num = &context->freqRx.dcsCtsNum;
+        type = &context->freqRx.dcsCtsType;
+    }
 
     if (g_menuInfo.selectedItem < 211)
     {
-        dcs = g_menuInfo.selectedItem;
+        dcs = (U16)g_menuInfo.selectedItem;
     }
     else
     {
         dcs = 0;
     }
 
-    context = Radio_MenuContextGet();
-    if (tx)
+    /* OFF on a CTCSS channel means the menu was only opened and
+       confirmed: keep the CTCSS tone instead of clearing it. */
+    if (dcs == 0 && *type != SUBAUDIO_NONE &&
+        *type != SUBAUDIO_DCS_N && *type != SUBAUDIO_DCS_I)
     {
-        context->freqTx.dcsCtsNum = dcs;
-        context->freqTx.dcsCtsType = GetCTSDCSType(dcs);
+        return;
     }
-    else
-    {
-        context->freqRx.dcsCtsNum = dcs;
-        context->freqRx.dcsCtsType = GetCTSDCSType(dcs);
-    }
+
+    *num = dcs;
+    *type = GetCTSDCSType(dcs);
     // A standard code replaces any stored DCS-learn flag.
     context->fhssFlag = 0;
 }
@@ -756,6 +805,7 @@ extern void SaveChMemory(void)
                 SpiFlash_ReadBytes(chNum * CHAN_SIZE + CHAN_ADDR, (U8 *)&tempCh.rxFreq, sizeof(STR_CHANNEL));
 
                 tempCh.txDCSCTSNum = context->freqTx.dcsCtsNum;
+                tempCh.rxDCSCTSNum = context->freqRx.dcsCtsNum;
                 LongIntoI2C((U8 *)&tempCh.txFreq, context->freqTx.frequency);
                 BeepOut(BEEP_UP);
             }
