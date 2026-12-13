@@ -54,6 +54,15 @@ static U8 TxPowerFromMenuItem(U8 menuItem)
     return (U8)((menuItem + 1) % 3);
 }
 
+/* Channel Name only applies to memory channels. When the selected
+   A/B/C/D entry is a VFO, the item must not be selectable. */
+static Boolean Menu_ChNameDisabled(void)
+{
+    STR_CH_VFO_INFO *context = Radio_MenuContextGet();
+
+    return (context != NULL && context->chVfoMode == VFO_MODE);
+}
+
 extern void Menu_GetSubItemPara(U8 menuIndex)
 {
     STR_CH_VFO_INFO *context = Radio_MenuContextGet();
@@ -371,6 +380,10 @@ extern void Menu_EnterMode(void)
     Radio_MenuContextEnter();
     DualStandbyWorkOFF();
     g_menuInfo.menuMaxItem = MENU_MAX_CNT;
+    if (g_menuInfo.menuIndex == S_CHNAME && Menu_ChNameDisabled())
+    {
+        g_menuInfo.menuIndex = S_RXFREQ;
+    }
     g_menuInfo.isSubMenu = 0;
     g_menuInfo.fastSelect = 0;
     g_menuInfo.fastInTime = 0;
@@ -431,6 +444,10 @@ extern void Menu_Up(void)
         {
             g_menuInfo.menuIndex = 0;
         }
+        if (g_menuInfo.menuIndex == S_CHNAME && Menu_ChNameDisabled())
+        {
+            g_menuInfo.menuIndex = S_RXFREQ;
+        }
         Menu_GetSubItemPara(g_menuInfo.menuIndex);
     }
     Menu_Display();
@@ -459,6 +476,10 @@ extern void Menu_Down(void)
             g_menuInfo.menuIndex--;
         }
         else
+        {
+            g_menuInfo.menuIndex = g_menuInfo.menuMaxItem - 1;
+        }
+        if (g_menuInfo.menuIndex == S_CHNAME && Menu_ChNameDisabled())
         {
             g_menuInfo.menuIndex = g_menuInfo.menuMaxItem - 1;
         }
@@ -1473,6 +1494,11 @@ extern void Menu_KeyDigitalInput(U8 input)
 
         if (g_menuInfo.isSubMenu == 0)
         { // ѡ˵ģʽ
+            if (selectVal == S_CHNAME && Menu_ChNameDisabled())
+            {
+                BeepOut(BEEP_ERROR);
+                return;
+            }
             g_menuInfo.menuIndex = selectVal;
 
             Menu_GetSubItemPara(g_menuInfo.menuIndex);
