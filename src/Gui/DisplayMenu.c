@@ -607,7 +607,18 @@ void GetCtcssDisBuf(U16 Index)
     }
     else if (Index == 0xFF)
     {
-        sprintf(disBuf, "%lu.%luHz", (unsigned long)(g_menuInfo.inputVal / 10U), (unsigned long)(g_menuInfo.inputVal % 10U));
+        /* inputVal not in CTCS_TAB: only show Hz for a real CTCSS value.
+           A stale DCS index (e.g. 59 for D346N) must read as OFF, never
+           as "5.9Hz". */
+        if (GetCTSDCSType((U16)g_menuInfo.inputVal) == SUBAUDIO_CTS &&
+            g_menuInfo.inputVal >= CTCS_TAB[0])
+        {
+            sprintf(disBuf, "%lu.%luHz", (unsigned long)(g_menuInfo.inputVal / 10U), (unsigned long)(g_menuInfo.inputVal % 10U));
+        }
+        else
+        {
+            sprintf(disBuf, "OFF");
+        }
     }
     else
     {

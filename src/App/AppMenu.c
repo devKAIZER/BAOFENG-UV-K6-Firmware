@@ -16,6 +16,14 @@ extern U32 loadCtcssVal(U16 ctcss)
 {
     U8 i = 0;
 
+    /* A DCS value must read as OFF above. Never let one reach
+       g_menuInfo.inputVal here (the Hz display uses it directly). */
+    if (GetCTSDCSType(ctcss) != SUBAUDIO_CTS)
+    {
+        g_menuInfo.inputVal = 0;
+        return 0;
+    }
+
     if (ctcss < CTCS_TAB[0] || ctcss > 26000)
     {
         g_menuInfo.inputVal = ctcss;
@@ -121,9 +129,11 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
             g_menuInfo.selectedItem = 211;
             g_sysRunPara.decoderCode = context->rx->dcsCtsNum;
         }
-        else if (context->rx->dcsCtsNum > 210)
+        else if (context->rx->dcsCtsType == SUBAUDIO_CTS ||
+                 context->rx->dcsCtsNum > 210)
         {
             g_menuInfo.selectedItem = 0;
+            g_sysRunPara.decoderCode = 0;
         }
         else
         {
@@ -151,9 +161,11 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
             g_menuInfo.selectedItem = 211;
             g_sysRunPara.decoderCode = context->tx->dcsCtsNum;
         }
-        else if (context->tx->dcsCtsNum > 210)
+        else if (context->tx->dcsCtsType == SUBAUDIO_CTS ||
+                 context->tx->dcsCtsNum > 210)
         {
             g_menuInfo.selectedItem = 0;
+            g_sysRunPara.decoderCode = 0;
         }
         else
         {
@@ -709,6 +721,8 @@ extern void SaveRadioCtcss(U8 tx)
         return;
     }
 
+    /* A non-zero selection replaces any DCS value: one stored number
+       holds either CTCSS, DCS, or none, never both. */
     *num = ctcss;
     *type = GetCTSDCSType(ctcss);
     // A standard tone replaces any stored DCS-learn flag.
@@ -750,8 +764,18 @@ extern void SaveRadioDcs(U8 tx)
         return;
     }
 
-    *num = dcs;
-    *type = GetCTSDCSType(dcs);
+    /* A non-zero selection replaces any CTCSS value: one stored number
+       holds either CTCSS, DCS, or none, never both. */
+    if (dcs != 0)
+    {
+        *num = dcs;
+        *type = GetCTSDCSType(dcs);
+    }
+    else
+    {
+        *num = 0;
+        *type = SUBAUDIO_NONE;
+    }
     // A standard code replaces any stored DCS-learn flag.
     context->fhssFlag = 0;
 }
@@ -759,6 +783,7 @@ extern void SaveRadioDcs(U8 tx)
 extern void SaveChMemory(void)
 {
     U32 addr;
+    U8 i;
     U16 chNum;
     U8 chname[NAME_SIZE];
     STR_CHANNEL tempCh;
@@ -783,8 +808,19 @@ extern void SaveChMemory(void)
         {
             if (searchFreqImofs.dcsIsStandard == 1)
             {
-                tempCh.txDCSCTSNum = searchFreqImofs.CtsResult;
-                tempCh.rxDCSCTSNum = searchFreqImofs.CtsResult;
+                /* CtsResult now holds the code value (e.g. 0346 octal);
+                   the channel record holds the DCS_TAB index instead. */
+                tempCh.txDCSCTSNum = 0;
+                tempCh.rxDCSCTSNum = 0;
+                for (i = 0; i < 105; i++)
+                {
+                    if (DCS_TAB[i] == (U16)searchFreqImofs.CtsResult)
+                    {
+                        tempCh.txDCSCTSNum = (U16)(i + 1);
+                        tempCh.rxDCSCTSNum = (U16)(i + 1);
+                        break;
+                    }
+                }
                 tempCh.chFlag3.Byte &= 0xFE;
             }
             else
