@@ -338,12 +338,14 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_radioInform.tailSwitch;
         break;
     case S_ALMOD:
-        g_menuInfo.subMaxItem = 4;
-        g_menuInfo.selectedItem = g_radioInform.alarmMode;
+        g_menuInfo.subMaxItem = ALARM_MODE_COUNT;
+        g_menuInfo.selectedItem = g_radioInform.alarmMode < ALARM_MODE_COUNT ?
+                                      g_radioInform.alarmMode : 0;
         break;
     case S_ALARMPATTERN:
-        g_menuInfo.subMaxItem = 6;
-        g_menuInfo.selectedItem = g_radioInform.alarmPattern;
+        g_menuInfo.subMaxItem = ALARM_PATTERN_COUNT;
+        g_menuInfo.selectedItem = g_radioInform.alarmPattern < ALARM_PATTERN_COUNT ?
+                                      g_radioInform.alarmPattern : 0;
         break;
     case S_SK1:
         g_menuInfo.subMaxItem = 6;
@@ -1277,10 +1279,12 @@ extern void Menu_SaveSelectItem(U8 menuIndex)
         g_radioInform.tailSwitch = g_menuInfo.selectedItem;
         break;
     case S_ALMOD:
-        g_radioInform.alarmMode = g_menuInfo.selectedItem;
+        g_radioInform.alarmMode = g_menuInfo.selectedItem < ALARM_MODE_COUNT ?
+                                      (U8)g_menuInfo.selectedItem : 0;
         break;
     case S_ALARMPATTERN:
-        g_radioInform.alarmPattern = g_menuInfo.selectedItem;
+        g_radioInform.alarmPattern = g_menuInfo.selectedItem < ALARM_PATTERN_COUNT ?
+                                         (U8)g_menuInfo.selectedItem : 0;
         break;
     case S_SK1:
         g_radioInform.userSideKey[0] = g_menuInfo.selectedItem;

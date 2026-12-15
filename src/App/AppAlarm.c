@@ -6,6 +6,11 @@ static U16 allPatternTimer = 0;
 static U8 allPatternPause = 0;
 static U8 allPatternAdvancePending = 0;
 
+static U8 AlarmPatternSanitize(U8 pattern)
+{
+    return pattern < ALARM_PATTERN_COUNT ? pattern : ALARM_PAT_WAIL;
+}
+
 static U16 AlarmPatternCadence(U8 pattern)
 {
     switch (pattern)
@@ -36,7 +41,7 @@ extern void CheckAlarmDelay(void)
         alarmDat.ledFlashTime--;
     }
 
-    if (g_radioInform.alarmPattern == 5 && alarmDat.alarmStates == ON)
+    if (AlarmPatternSanitize(g_radioInform.alarmPattern) == ALARM_PAT_ALL && alarmDat.alarmStates == ON)
     {
         if (allPatternPause > 0)
         {
@@ -106,7 +111,7 @@ extern void AlarmTask(void)
     // 
     if (alarmDat.alarmStates == ON)
     {
-        if (g_radioInform.alarmPattern == 5 && allPatternPause > 0)
+        if (AlarmPatternSanitize(g_radioInform.alarmPattern) == ALARM_PAT_ALL && allPatternPause > 0)
         {
             SpeakerSwitch(OFF);
             LightSwitch(LED_OFF);
@@ -115,17 +120,17 @@ extern void AlarmTask(void)
         if (allPatternAdvancePending)
         {
             allPatternAdvancePending = 0;
-            allPatternIdx = (allPatternIdx + 1) % 5;
+            allPatternIdx = (allPatternIdx + 1) % ALARM_PAT_ALL;
             lastPatternIdx = 0xFF;
             alarmDat.freqSwTime = 0;
             alarmDat.ledFlashTime = 0;
             alarmDat.toneFlag = 1;
         }
 
-        if (alarmDat.freqSwTime == 0 && !(g_radioInform.alarmPattern == 5 && allPatternPause > 0))
+        if (alarmDat.freqSwTime == 0 && !(AlarmPatternSanitize(g_radioInform.alarmPattern) == ALARM_PAT_ALL && allPatternPause > 0))
         {
-            U8 pat = g_radioInform.alarmPattern;
-            if (pat == 5) pat = allPatternIdx;
+            U8 pat = AlarmPatternSanitize(g_radioInform.alarmPattern);
+            if (pat == ALARM_PAT_ALL) pat = allPatternIdx;
 
             if (pat != lastPatternIdx)
             {
@@ -282,8 +287,8 @@ extern void AlarmFuncSwitch(ENUM_ONOFF flag)
         allPatternPause = 0;
         allPatternAdvancePending = 0;
         {
-            U8 pat = g_radioInform.alarmPattern;
-            if (pat == 5) pat = allPatternIdx;
+            U8 pat = AlarmPatternSanitize(g_radioInform.alarmPattern);
+            if (pat == ALARM_PAT_ALL) pat = allPatternIdx;
             alarmDat.freqSwTime = AlarmPatternCadence(pat);
             alarmDat.ledFlashTime = AlarmPatternCadence(pat);
         }

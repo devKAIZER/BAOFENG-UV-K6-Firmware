@@ -429,10 +429,12 @@ extern void Menu_GetSubItemString(U8 menuIndex)
             sprintf(disBuf, "%s", VfoStepStr[g_menuInfo.selectedItem]);
             break;
         case S_ALMOD:
-            sprintf(disBuf, "%s", AlmodEnStr[g_menuInfo.selectedItem]);
+            sprintf(disBuf, "%s", AlmodEnStr[g_menuInfo.selectedItem < ALARM_MODE_COUNT ?
+                                                g_menuInfo.selectedItem : 0]);
             break;
         case S_ALARMPATTERN:
-            sprintf(disBuf, "%s", AlarmPatternEnStr[g_menuInfo.selectedItem]);
+            sprintf(disBuf, "%s", AlarmPatternEnStr[g_menuInfo.selectedItem < ALARM_PATTERN_COUNT ?
+                                                       g_menuInfo.selectedItem : 0]);
             break;
         case S_SK1:
         case S_SKL1:
