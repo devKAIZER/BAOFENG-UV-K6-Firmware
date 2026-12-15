@@ -4,6 +4,7 @@ bf_uvk6
 /*.hex
 /out/
 **/*.o
+**/*.d
 **/*.i
 **/*.s
 !Libraries/CMSIS/Device/suport/**/*.s

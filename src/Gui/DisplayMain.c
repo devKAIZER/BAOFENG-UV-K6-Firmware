@@ -1680,18 +1680,32 @@ const U8 *modelTypeStr[] =
 
 extern void DisplaySoftVersion(void)
 {
-    U8 disbuf[11];
+    U8 disbuf[24];
     U8 len;
 
     LCD_ClearFullBuf();    
     len = sprintf((String *)&disbuf,"%sNRF",strModelType);  
     LCD_DisplayText(4,60-(len<<2),disbuf,FONTSIZE_16x16,LCD_DIS_NORMAL);  
 
-    //ʾ
-    sprintf((String *)&disbuf,"VER:%s","V0.22" );
-    LCD_DisplayText(24,28,disbuf,FONTSIZE_16x16,LCD_DIS_NORMAL);  
+    //display version
+    snprintf((String *)&disbuf, sizeof(disbuf), "VER:%s", BUILD_NUMBER);
+    len = strlen((String *)&disbuf);
+    if (len > 16)
+    {
+        len = 16;
+    }
+    LCD_DisplayText(24,64-(len<<2),disbuf,FONTSIZE_16x16,LCD_DIS_NORMAL);
 
-    //ʾ
+    //display hash
+    snprintf((String *)&disbuf, sizeof(disbuf), "%s", GIT_HASH);
+    len = strlen((String *)&disbuf);
+    if (len > 21)
+    {
+        len = 21;
+    }
+    LCD_DisplayText(35,64-(len*3),disbuf,FONTSIZE_12x12,LCD_DIS_NORMAL);
+
+    //display model
     sprintf((String *)&disbuf,"%s",modelTypeStr[g_sysRunPara.moduleType]);
     LCD_DisplayText(44,51,disbuf,FONTSIZE_16x16,LCD_DIS_NORMAL);  
 

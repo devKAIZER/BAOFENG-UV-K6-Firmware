@@ -131,7 +131,10 @@ OBJS += src/App/Battery.o
 OBJS += src/App/DualStandby.o
 OBJS += src/App/main.o
 
-.PHONY: all clean clean-objs rebuild
+# target-specific deps so a version or channel change rebuilds the files that use it
+DEPS := $(OBJS:.o=.d)
+
+.PHONY: all clean clean-objs rebuild force
 
 all: $(TARGET)
 	$(OBJCOPY) -O binary $< $<.bin
@@ -145,7 +148,15 @@ $(TARGET): $(OBJS)
 	$(LD) $(LDFLAGS) $^ -o $@ $(LIBS)
 
 %.o: %.c
-	$(CC) $(CFLAGS) $(INC) -c $< -o $@
+	$(CC) $(CFLAGS) $(INC) -MMD -MP -c $< -o $@
+
+# a file with no rule and no timestamp is always newer than the objects, so the
+# version macros (FW_VERSION, GIT_HASH, CHANNEL_*) reach every object file.
+# Without this, a second `make` with a new VERSION would reuse stale objects
+# and keep the old version string.
+force:
+
+$(OBJS): force
 
 %.o: %.S
 	$(AS) $(ASFLAGS) $< -o $@
