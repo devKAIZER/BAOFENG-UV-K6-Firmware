@@ -89,8 +89,8 @@ extern void SC5260_Init(void)
 	DelayMs(10);
 
 	SC5260_writeCmd( 0x23 );
-	SC5260_writeCmd( 0x81 );  
-	SC5260_writeCmd( 0x26 );
+	    SC5260_writeCmd( 0x81 );  
+    SC5260_writeCmd( 0x30 );
     SC5260_writeCmd( 0xA2 );
     SC5260_writeCmd( 0xA1 ); 
     SC5260_writeCmd( 0xC0 );       
@@ -107,13 +107,10 @@ extern void SC5620_SetContpastRatio(U8 level)
 {
     const U8 setLevel[5] = {37,41,45,48,51};
 
-    if(level > 4)
-    {
-        level = 4;
-    }
+    (void)level;
 
     SC5260_writeCmd( 0x81 );  
-    SC5260_writeCmd( setLevel[level] ); // 
+    SC5260_writeCmd( setLevel[3] ); // fixed contrast level 3
 }
 
 void SC5260_DisplaySmallArea( U8 posY, U8 posX, U8 length,U8 wide,const U8 *pdat, U8 flagClear,U8 flagInvert)
@@ -261,14 +258,8 @@ extern void LCD_UpdateFullScreen(void)
     	SC5260_delay(10);
         for( j = 0; j < 128; j++ )
         {
-     	    if(g_radioInform.DisplayStyles)
-     	    {    
-     	        SC5260_writeDat(~gLcdBuffer[i][j] );
-     	    }
-     	    else
-     	    {
-     	        SC5260_writeDat(gLcdBuffer[i][j] );
-     	    } 
+     	    SC5260_writeDat(gLcdBuffer[i][j] );
+
 		}
 	}
 	SC5260_delay(10);
@@ -287,14 +278,7 @@ extern void LCD_UpdateStateBar(void)
 	SC5260_delay(10);
     for( j = 0; j < 128; j++ )
     {
- 	    if(g_radioInform.DisplayStyles)
- 	    {    
- 	        SC5260_writeDat(~gLcdBuffer[0][j] );
- 	    }
- 	    else
- 	    {
- 	        SC5260_writeDat(gLcdBuffer[0][j] );
- 	    } 
+ 	    SC5260_writeDat(gLcdBuffer[0][j] );
 	}
 	SC5260_delay(10);
     LCD_CS_H;
@@ -314,14 +298,8 @@ extern void LCD_UpdateWorkAre(void)
     	SC5260_delay(10);
         for( j = 0; j < 128; j++ )
         {
-     	    if(g_radioInform.DisplayStyles)
-     	    {    
-     	        SC5260_writeDat(~gLcdBuffer[i][j] );
-     	    }
-     	    else
-     	    {
-     	        SC5260_writeDat(gLcdBuffer[i][j] );
-     	    } 
+     	    SC5260_writeDat(gLcdBuffer[i][j] );
+
 		}
 	}
 	SC5260_delay(10);
