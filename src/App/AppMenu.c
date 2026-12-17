@@ -71,6 +71,26 @@ static Boolean Menu_ChNameDisabled(void)
     return (context != NULL && context->chVfoMode == VFO_MODE);
 }
 
+/* MDF-A / MDF-B are only meaningful in Single/Dual monitor modes.
+   In Tri/Quad monitor mode they must be hidden from the menu. */
+static Boolean Menu_MdfDisabled(void)
+{
+    return (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI);
+}
+
+static Boolean Menu_ItemDisabled(U8 index)
+{
+    if (index == S_CHNAME && Menu_ChNameDisabled())
+    {
+        return TRUE;
+    }
+    if ((index == S_MDF1 || index == S_MDF2) && Menu_MdfDisabled())
+    {
+        return TRUE;
+    }
+    return FALSE;
+}
+
 extern void Menu_GetSubItemPara(U8 menuIndex)
 {
     STR_CH_VFO_INFO *context = Radio_MenuContextGet();
@@ -394,9 +414,16 @@ extern void Menu_EnterMode(void)
     Radio_MenuContextEnter();
     DualStandbyWorkOFF();
     g_menuInfo.menuMaxItem = MENU_MAX_CNT;
-    if (g_menuInfo.menuIndex == S_CHNAME && Menu_ChNameDisabled())
+    while (Menu_ItemDisabled(g_menuInfo.menuIndex))
     {
-        g_menuInfo.menuIndex = S_RXFREQ;
+        if (g_menuInfo.menuIndex < g_menuInfo.menuMaxItem - 1)
+        {
+            g_menuInfo.menuIndex++;
+        }
+        else
+        {
+            g_menuInfo.menuIndex = 0;
+        }
     }
     g_menuInfo.isSubMenu = 0;
     g_menuInfo.fastSelect = 0;
@@ -458,9 +485,16 @@ extern void Menu_Up(void)
         {
             g_menuInfo.menuIndex = 0;
         }
-        if (g_menuInfo.menuIndex == S_CHNAME && Menu_ChNameDisabled())
+        while (Menu_ItemDisabled(g_menuInfo.menuIndex))
         {
-            g_menuInfo.menuIndex = S_RXFREQ;
+            if (g_menuInfo.menuIndex < g_menuInfo.menuMaxItem - 1)
+            {
+                g_menuInfo.menuIndex++;
+            }
+            else
+            {
+                g_menuInfo.menuIndex = 0;
+            }
         }
         Menu_GetSubItemPara(g_menuInfo.menuIndex);
     }
@@ -493,9 +527,16 @@ extern void Menu_Down(void)
         {
             g_menuInfo.menuIndex = g_menuInfo.menuMaxItem - 1;
         }
-        if (g_menuInfo.menuIndex == S_CHNAME && Menu_ChNameDisabled())
+        while (Menu_ItemDisabled(g_menuInfo.menuIndex))
         {
-            g_menuInfo.menuIndex = g_menuInfo.menuMaxItem - 1;
+            if (g_menuInfo.menuIndex)
+            {
+                g_menuInfo.menuIndex--;
+            }
+            else
+            {
+                g_menuInfo.menuIndex = g_menuInfo.menuMaxItem - 1;
+            }
         }
         Menu_GetSubItemPara(g_menuInfo.menuIndex);
     }
@@ -1534,7 +1575,7 @@ extern void Menu_KeyDigitalInput(U8 input)
 
         if (g_menuInfo.isSubMenu == 0)
         { // ѡ˵ģʽ
-            if (selectVal == S_CHNAME && Menu_ChNameDisabled())
+            if (Menu_ItemDisabled((U8)selectVal))
             {
                 BeepOut(BEEP_ERROR);
                 return;
