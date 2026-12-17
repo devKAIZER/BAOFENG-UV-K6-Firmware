@@ -60,7 +60,7 @@ const STR_MENU_ITEM MenuList[] =
         {vo_initialization, "Reset"},
         {vo_Null, "STOP WATCH"},
         {vo_Null, "VERSION"},
-        {vo_Null, "Spectrum Analyzer"},
+        {vo_Null, "Band Sweep"},
         {vo_Null, "200M TX"},
         {vo_Null, "350M TX"},
         {vo_Null, "UHF TX"},

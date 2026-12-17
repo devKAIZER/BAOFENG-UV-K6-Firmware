@@ -6,6 +6,7 @@
 #define SPECTRUM_GRAPH_WIDTH    124U
 #define SPECTRUM_GRAPH_TOP      28U
 #define SPECTRUM_GRAPH_BOTTOM   62U
+#define SPECTRUM_RSSI_SAMPLES   2U
 
 static U32 spectrumStart;
 static U32 spectrumEnd;
@@ -17,6 +18,8 @@ static U8 spectrumSettling;
 static U16 spectrumPoint;
 static U8 spectrumValues[SPECTRUM_POINTS];
 static U8 spectrumValid[SPECTRUM_POINTS];
+static U8 spectrumPeakValues[SPECTRUM_POINTS];
+static U8 spectrumPeakValid[SPECTRUM_POINTS];
 static U8 spectrumTick;
 static U32 spectrumSweepPeakFrequency;
 static U16 spectrumSweepPeakRssi;
@@ -44,8 +47,8 @@ static U32 Spectrum_Step(void)
 
 static void Spectrum_FormatFrequency(U32 frequency, String *buffer)
 {
-    sprintf(buffer, "%lu.%03lu", (unsigned long)(frequency / 100000U),
-            (unsigned long)((frequency % 100000U) / 100U));
+    sprintf(buffer, "%lu.%04lu", (unsigned long)(frequency / 100000U),
+            (unsigned long)((frequency % 100000U) / 10U));
 }
 
 static void Spectrum_SetPixel(U8 x, U8 y)
@@ -91,6 +94,9 @@ static void Spectrum_Draw(void)
     U8 previousX = 0;
     U8 previousY = 0;
     U8 hasPrevious = 0;
+    U8 graphLeft = SPECTRUM_GRAPH_X;
+    U8 graphRight = SPECTRUM_GRAPH_X + SPECTRUM_GRAPH_WIDTH - 1U;
+    U8 graphHeight = SPECTRUM_GRAPH_BOTTOM - SPECTRUM_GRAPH_TOP;
 
     LCD_ClearFullBuf();
     LCD_DisplayText(0, 0, (U8 *)"S:", FONTSIZE_12x12, LCD_DIS_NORMAL);
@@ -113,6 +119,27 @@ static void Spectrum_Draw(void)
     }
     LCD_DisplayBoldNum6X7(14, 78, (U8 *)text);
 
+    /* Graph frame and light grid. */
+    Spectrum_Line(graphLeft, SPECTRUM_GRAPH_TOP, graphRight,
+                  SPECTRUM_GRAPH_TOP);
+    Spectrum_Line(graphLeft, SPECTRUM_GRAPH_BOTTOM, graphRight,
+                  SPECTRUM_GRAPH_BOTTOM);
+    Spectrum_Line(graphLeft, SPECTRUM_GRAPH_TOP, graphLeft,
+                  SPECTRUM_GRAPH_BOTTOM);
+    Spectrum_Line(graphRight, SPECTRUM_GRAPH_TOP, graphRight,
+                  SPECTRUM_GRAPH_BOTTOM);
+    for (i = 1; i < 4; i++)
+    {
+        U8 y = (U8)(SPECTRUM_GRAPH_TOP +
+                    (U8)((U16)graphHeight * i / 4U));
+        U8 x;
+
+        for (x = graphLeft + 2; x < graphRight; x += 4)
+        {
+            Spectrum_SetPixel(x, y);
+        }
+    }
+
     for (i = 0; i < SPECTRUM_POINTS; i++)
     {
         U8 x;
@@ -124,9 +151,8 @@ static void Spectrum_Draw(void)
             continue;
         }
         x = SPECTRUM_GRAPH_X + i;
-        y = SPECTRUM_GRAPH_BOTTOM -
-            (U8)(((U16)spectrumValues[i] *
-                  (SPECTRUM_GRAPH_BOTTOM - SPECTRUM_GRAPH_TOP)) / 255U);
+        y = (U8)(SPECTRUM_GRAPH_BOTTOM -
+            (U8)(((U16)spectrumValues[i] * graphHeight) / 255U));
         Spectrum_Line(x, SPECTRUM_GRAPH_BOTTOM, x, y);
         if (hasPrevious)
         {
@@ -136,6 +162,31 @@ static void Spectrum_Draw(void)
         previousY = y;
         hasPrevious = 1;
     }
+
+    /* Peak-hold markers. */
+    for (i = 0; i < SPECTRUM_POINTS; i++)
+    {
+        U8 x;
+        U8 y;
+
+        if (!spectrumPeakValid[i])
+        {
+            continue;
+        }
+        x = SPECTRUM_GRAPH_X + i;
+        y = (U8)(SPECTRUM_GRAPH_BOTTOM -
+            (U8)(((U16)spectrumPeakValues[i] * graphHeight) / 255U));
+        Spectrum_SetPixel(x, y);
+        if (x > graphLeft)
+        {
+            Spectrum_SetPixel((U8)(x - 1), y);
+        }
+        if (x < graphRight)
+        {
+            Spectrum_SetPixel((U8)(x + 1), y);
+        }
+    }
+
     if (spectrumHeldPeakValid)
     {
         U8 peakX = SPECTRUM_GRAPH_X +
@@ -144,9 +195,32 @@ static void Spectrum_Draw(void)
                         (spectrumEnd - spectrumStart));
         Spectrum_Line(peakX, SPECTRUM_GRAPH_TOP, peakX,
                       SPECTRUM_GRAPH_BOTTOM);
+        if (peakX > graphLeft)
+        {
+                    Spectrum_Line((U8)(peakX - 1), SPECTRUM_GRAPH_TOP,
+                      (U8)(peakX - 1), SPECTRUM_GRAPH_BOTTOM);
+        }
+    }
+
+    /* Frequency tick marks along the bottom of the graph. */
+    {
+        U8 ticks[5] = {0, 31, 62, 93, 123};
+        U8 t;
+
+        for (t = 0; t < 5; t++)
+        {
+            U8 x = (U8)(graphLeft + ticks[t]);
+
+            if (x <= graphRight && SPECTRUM_GRAPH_BOTTOM + 1 < 64)
+            {
+                Spectrum_SetPixel(x, (U8)(SPECTRUM_GRAPH_BOTTOM + 1));
+                Spectrum_SetPixel(x, (U8)(SPECTRUM_GRAPH_BOTTOM + 2));
+            }
+        }
     }
     LCD_UpdateFullScreen();
 }
+
 
 static Boolean Spectrum_ValidRange(U32 start, U32 end)
 {
@@ -222,7 +296,7 @@ static void Spectrum_DrawSetup(void)
 
     LCD_ClearFullBuf();
     DisplayStateBar();
-    LCD_DisplayText(10, 22, (U8 *)"SPECTRUM RANGE", FONTSIZE_12x12,
+    LCD_DisplayText(10, 22, (U8 *)"BAND SWEEP RANGE", FONTSIZE_12x12,
                     LCD_DIS_NORMAL);
     LCD_DisplayText(24, 0, (U8 *)"S:", FONTSIZE_12x12, LCD_DIS_NORMAL);
     if (spectrumEditing)
@@ -273,6 +347,7 @@ void Spectrum_Enter(void)
     spectrumSweepPeakValid = 0;
     spectrumHeldPeakValid = 0;
     memset(spectrumValid, 0, sizeof(spectrumValid));
+    memset(spectrumPeakValid, 0, sizeof(spectrumPeakValid));
     spectrumRunning = 0;
     spectrumEditing = 0;
     spectrumInputFrequency = spectrumStart;
@@ -293,7 +368,9 @@ static void Spectrum_Start(void)
     spectrumTick = 0;
     spectrumRunning = 1;
     spectrumSweepPeakValid = 0;
+    spectrumHeldPeakValid = 0;
     memset(spectrumValid, 0, sizeof(spectrumValid));
+    memset(spectrumPeakValid, 0, sizeof(spectrumPeakValid));
     g_CurrentVfo->rx->frequency = spectrumFrequency;
     Rfic_ConfigRxMode();
     Spectrum_Draw();
@@ -322,6 +399,7 @@ static void Spectrum_AdjustStart(S8 direction)
     spectrumEnd = start + SPECTRUM_MAX_SPAN;
     spectrumHeldPeakValid = 0;
     spectrumSweepPeakValid = 0;
+    memset(spectrumPeakValid, 0, sizeof(spectrumPeakValid));
     if (g_sysRunPara.sysRunMode == MODE_SPECTRUM_SETUP)
     {
         Spectrum_DrawSetup();
@@ -464,17 +542,35 @@ void Spectrum_Task(void)
         Menu_ExitMode();
         return;
     }
-    if (++spectrumTick < 2)
+    if (++spectrumTick < 1)
     {
         return;
     }
     spectrumTick = 0;
     if (spectrumSettling)
     {
+        /* Let the receiver settle and keep the RSSI filter primed. */
+        Rfic_GetSqlRssiVal();
         spectrumSettling--;
         return;
     }
-    rssi = Rfic_GetRssiVal();
+    {
+        U8 sample;
+        U16 rssiSum = 0;
+
+        /* Prime the RSSI filter so the samples below are filtered. */
+        Rfic_GetSqlRssiVal();
+        Rfic_GetSqlRssiVal();
+        for (sample = 0; sample < SPECTRUM_RSSI_SAMPLES; sample++)
+        {
+            rssiSum += Rfic_GetSqlRssiVal();
+            if (sample + 1U < SPECTRUM_RSSI_SAMPLES)
+            {
+                DelayMs(1);
+            }
+        }
+        rssi = (U16)(rssiSum / SPECTRUM_RSSI_SAMPLES);
+    }
     if (rssi != 0)
     {
         if (!spectrumSweepPeakValid || rssi > spectrumSweepPeakRssi)
@@ -497,6 +593,11 @@ void Spectrum_Task(void)
             spectrumValues[x] = (U8)rssi;
         }
         spectrumValid[x] = 1;
+        if (!spectrumPeakValid[x] || rssi > spectrumPeakValues[x])
+        {
+            spectrumPeakValues[x] = (U8)rssi;
+            spectrumPeakValid[x] = 1;
+        }
     }
     else
     {
@@ -524,6 +625,6 @@ void Spectrum_Task(void)
     }
     g_CurrentVfo->rx->frequency = spectrumFrequency;
     Rfic_ConfigRxMode();
-    spectrumSettling = 2;
+    spectrumSettling = 1;
     Spectrum_Draw();
 }
