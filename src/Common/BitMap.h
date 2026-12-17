@@ -9,6 +9,7 @@ extern const U8 iconBatt1[];
 extern const U8 iconBatt2[];
 extern const U8 iconBatt3[];
 extern const U8 iconBattFull[];
+extern const U8 iconBattVert[];
 extern const U8 iconBattCharge[];
 
 #define ICON_SINGAL_SIZEX         22

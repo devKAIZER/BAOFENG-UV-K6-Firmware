@@ -52,24 +52,53 @@ extern Boolean CheckBatteryCanTx(void)
     return TRUE;
 }
 
-extern void DisplayBattaryFlag(U8 updateFlag)
+static void DrawBatteryPercent(void)
 {
-    U8 battLevel;
+    U8 adc;
+    U8 lo;
+    U8 hi;
+    U8 percent;
+    U8 fillHeight;
+    U8 buf[8];
 
-    if (battery.batteryLevel >= BATT_HIGH)
+    adc = battery.batDetDly;
+    lo = battery.voltList[0];
+    hi = battery.voltList[6];
+    if (hi <= lo)
     {
-        battLevel = BATT_FULL;
+        lo = 130;
+        hi = 174;
     }
-    else if (battery.batteryLevel > BATT_LOW)
+    if (adc <= lo)
     {
-        battLevel = BATT_LOW;
+        percent = 0;
+    }
+    else if (adc >= hi)
+    {
+        percent = 100;
     }
     else
     {
-        battLevel = battery.batteryLevel;
+        percent = (U8)(((U16)(adc - lo) * 100U) / (U16)(hi - lo));
     }
 
-    LCD_DisplayPicture(0, 108, ICON_BATT_SIZEX, ICON_BATT_SIZEY, battIcon[battLevel], LCD_DIS_NORMAL);
+    LCD_ClearArea(0, 96, 32, 8);
+
+    /* Small vertical battery icon to the left of the percentage. */
+    LCD_DisplayPicture(0, 96, 5, 7, iconBattVert, LCD_DIS_NORMAL);
+    fillHeight = (U8)((U16)percent * 4U / 100U);
+    if (fillHeight > 0U)
+    {
+        SC5260_ClearArea((U8)(6U - fillHeight), 97, 3, fillHeight, 1);
+    }
+
+    sprintf((char *)buf, "%u%%", percent);
+    LCD_DisplayNumber(0, 104, buf, LCD_DIS_NORMAL);
+}
+
+extern void DisplayBattaryFlag(U8 updateFlag)
+{
+    DrawBatteryPercent();
 
     if (updateFlag)
     {
@@ -84,12 +113,12 @@ void BatteryLowFlash(void)
     if (flash)
     {
         flash = 0;
-        SC5260_ClearArea(1, 108, ICON_BATT_SIZEX, ICON_BATT_SIZEY, 0);
+        LCD_ClearArea(0, 96, 32, 8);
     }
     else
     {
         flash = 1;
-        LCD_DisplayPicture(1, 108, ICON_BATT_SIZEX, ICON_BATT_SIZEY, iconBattEmpty, LCD_DIS_NORMAL);
+        DrawBatteryPercent();
     }
     LCD_UpdateStateBar();
 }
