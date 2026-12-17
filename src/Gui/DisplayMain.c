@@ -104,11 +104,11 @@ extern void DisplayUpdateLockFlag(U8 UpdateF)
 {
     if(g_radioInform.keyLock)
     {       
-        LCD_DisplayPicture(0,88,ICON_LOCK_SIZEX,ICON_LOCK_SIZEY,iconLock,LCD_DIS_NORMAL);
+        LCD_DisplayPicture(0,80,ICON_LOCK_SIZEX,ICON_LOCK_SIZEY,iconLock,LCD_DIS_NORMAL);
     }
     else
     {
-        LCD_ClearArea(0,88,ICON_LOCK_SIZEX,ICON_LOCK_SIZEY);
+        LCD_ClearArea(0,80,ICON_LOCK_SIZEX,ICON_LOCK_SIZEY);
     }
 
     if(UpdateF)
