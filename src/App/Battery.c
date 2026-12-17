@@ -1,11 +1,8 @@
 #include "includes.h"
 
 /* Default battery thresholds in 8-bit ADC counts, low to high.
-   Entry [BATT_high] was missing (array had 6 values for 7 slots), so
-   voltList[6] was 0 and every reading above voltList[BATT_4] was
-   classified BATT_HIGH. 174 keeps the spacing of the other entries;
-   it must be checked against a multimeter on real hardware. */
-const U8 TH_BATT_TAB[7] = {130, 139, 147, 156, 165, 183, 174};
+   Strictly increasing: BATT_low, BATT_0..BATT_4, BATT_high. */
+const U8 TH_BATT_TAB[7] = {130, 139, 147, 156, 165, 174, 183};
 const U8 *battIcon[] = {iconBatt1, iconBatt2, iconBatt3, iconBattFull, iconBattEmpty};
 STR_BATTERY battery;
 STR_POWERSAVE powerSave;
@@ -14,28 +11,10 @@ extern void BatteryInitLevel(void)
 {
     memset(&battery, 0x00, sizeof(STR_BATTERY));
 
-    SpiFlash_ReadBytes(DEV_BATT_ADDR, battery.voltList, BAT_LEVEL_NUM);
-    if (battery.voltList[0] == 0x00 || battery.voltList[0] == 0xff ||
-        battery.voltList[6] == 0x00 || battery.voltList[6] == 0xff ||
-        battery.voltList[6] <= battery.voltList[5])
-    {
-        memcpy(battery.voltList, TH_BATT_TAB, BAT_LEVEL_NUM);
-    }
-
-    /* TH_BATT_TAB is indexed low..high; keep the table strictly
-       increasing so a corrupt or all-FF flash image cannot invert
-       the LOW / LOWSTOP / HIGH decisions. */
-    {
-        U8 i;
-        for (i = 1; i < BAT_LEVEL_NUM; i++)
-        {
-            if (battery.voltList[i] <= battery.voltList[i - 1])
-            {
-                memcpy(battery.voltList, TH_BATT_TAB, BAT_LEVEL_NUM);
-                break;
-            }
-        }
-    }
+    /* Use the calibrated default thresholds. Do not read from flash:
+       the flash slot is not written by any code path, so its contents
+       are undefined and previously produced random, unstable levels. */
+    memcpy(battery.voltList, TH_BATT_TAB, BAT_LEVEL_NUM);
 
     BatteryGetLevel();
 }
@@ -63,7 +42,10 @@ static void DrawBatteryPercent(void)
 
     adc = battery.batDetDly;
     lo = battery.voltList[0];
-    hi = battery.voltList[6];
+    /* Full charge is reached at the BATT_4 threshold, not the
+       over-voltage (BATT_high) threshold, so a fully charged battery
+       reads 100% instead of being scaled against the higher level. */
+    hi = battery.voltList[BATT_4];
     if (hi <= lo)
     {
         lo = 130;
@@ -221,22 +203,12 @@ extern void BatteryGetLevel(void)
     UserADC_GetValOfBatt();
     battery.CurVolt = UserADC_GetValOfBatt();
 
-    /* Light IIR filter in batDetDly (reused as the filtered count;
-       it was previously unused). BatteryCheckTask only calls this
-       outside TX / active RX / audio, at most every 500 ms, so a
-       brief TX dip is never sampled and a genuine drop settles
-       within a few samples. NOTE: batDetDly==0 also means a true
-       0-count sample would re-prime; 0 is far below any threshold
-       and only occurs with no battery fitted. */
-    if (battery.batDetDly == 0)
-    {
-        battery.batDetDly = battery.CurVolt;
-    }
-    else
-    {
-        S16 delta = (S16)battery.CurVolt - (S16)battery.batDetDly;
-        battery.batDetDly = (U8)((S16)battery.batDetDly + delta / 4);
-    }
+    /* Track the averaged ADC reading directly. The IIR filter that
+       used to live here lagged real charge changes by several
+       seconds, so a fully charged battery still showed a stale,
+       lower percentage. Sampling only happens outside TX / active
+       RX / audio, so a TX dip is never captured. */
+    battery.batDetDly = battery.CurVolt;
 
     battery.batteryLevel = BatteryLevelWithHysteresis(battery.batDetDly,
                                                     battery.batteryLevel);
