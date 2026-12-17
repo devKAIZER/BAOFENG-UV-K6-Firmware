@@ -264,7 +264,7 @@ extern void Menu_GetSubItemPara(U8 menuIndex)
         g_menuInfo.selectedItem = g_radioInform.sqlLevel;
         break;
     case S_SAVE:
-        g_menuInfo.subMaxItem = 4;
+        g_menuInfo.subMaxItem = 6;
         g_menuInfo.selectedItem = g_radioInform.saveLevel;
         break;
     case S_VOX:

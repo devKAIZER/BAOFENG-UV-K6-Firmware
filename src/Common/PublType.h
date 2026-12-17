@@ -338,7 +338,7 @@ typedef union {
 typedef struct
 { 
     U8   sqlLevel;        //SQL          0 ~ 9 
-    U8   saveLevel;       //             0:       1: 1:1     2: 1:2     3: 1:3    4: 1:4
+    U8   saveLevel;       // 0: OFF 1: 1:1 2: 1:2 3: 1:3 4: 1:4 5: 1:5
     U8   voxLevel;        //VOX          0: 1~ 9
     U8   autoBack;        //ABR          0-5s                
     U8   dualRxFlag;      //Legacy TDR byte: MONITOR_MODE_* selection

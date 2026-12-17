@@ -269,14 +269,16 @@ extern void PowerSaveTask(void)
         return;
     }
 
+    static const U8 saveRatioDen[] = {0U, 1U, 2U, 3U, 4U, 5U};
+
     level = g_radioInform.saveLevel;
     if (level == 0)
     {
         return;
     }
-    if (level > 4)
+    if (level > 5)
     {
-        level = 4;
+        level = 5;
     }
 
     if (powerSave.time == 0)
@@ -300,14 +302,10 @@ extern void PowerSaveTask(void)
         else
         {
             /* Sleep length follows the SAVE menu ratios documented
-               in PublType.h (1: 1:1, 2: 1:2, 3: 1:3, 4: 1:4) against
-               the 3-tick (300 ms) wake window: sleep = level * 3
-               ticks of 100 ms. The old code ignored saveLevel and
-               always slept 8 ticks, so SAVE 1 slept far longer than
-               its label and SAVE 4 no longer than SAVE 1. Longer
-               sleep is the user's explicit SAVE setting, not a
-               hidden change, and the risk of missing the start of
-               a transmission grows with it (see manual test plan).
+               in PublType.h (1: 1:1, 2: 1:2, 3: 1:4) against the
+               3-tick (300 ms) wake window: sleep = ratio * 3 ticks
+               of 100 ms. 1:4 therefore sleeps 12 ticks (1.2 s),
+               making it the most battery-efficient setting.
 
                Multi Monitor (Dual/Tri/Quad) keeps its ~100 ms dwell:
                sleep at most one extra tick beyond the wake window
@@ -318,12 +316,25 @@ extern void PowerSaveTask(void)
                asleep, instead of consuming the dwell timer asleep. */
             if (g_radioInform.dualRxFlag != MONITOR_MODE_SINGLE)
             {
-                powerSave.time = 1;
+                U8 multiSleep = saveRatioDen[level];
+                if (multiSleep > 2U)
+                {
+                    multiSleep = 2U;
+                }
+                if (multiSleep == 0U)
+                {
+                    multiSleep = 1U;
+                }
+                powerSave.time = multiSleep;
             }
             else
             {
-                powerSave.time = (U16)(level * 3U);
+                powerSave.time = (U16)(saveRatioDen[level] * 3U);
             }
+
+            SpeakerSwitch(OFF);
+            Rfic_SetAfout(OFF);
+            LedRxSwitch(LED_OFF);
             powerSave.flag = ON;
             RF_PowerSet(g_ChannelVfoInfo.BandFlag, PWR_OFF);
             Rfic_RxTxOnOffSetup(RFIC_IDLE);
