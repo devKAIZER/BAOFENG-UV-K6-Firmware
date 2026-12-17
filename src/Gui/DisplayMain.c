@@ -30,8 +30,20 @@ static void DisplayDualWatchStatus(void)
     String power[2];
     String offset[2];
     U8 tx = g_rfState == RF_TX;
-    U8 selected = g_ChannelVfoInfo.switchAB;
-    STR_CH_VFO_INFO *vfo = &g_ChannelVfoInfo.chVfoInfo[selected];
+    STR_CH_VFO_INFO *vfo;
+
+    if (g_radioInform.dualRxFlag >= MONITOR_MODE_TRI)
+    {
+        vfo = Radio_GetMonitorChannel(DualStandbyGetPriorityTxIndex());
+    }
+    else
+    {
+        vfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+    }
+    if (vfo == NULL)
+    {
+        vfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+    }
 
     if (g_radioInform.dualRxFlag == MONITOR_MODE_TRI)
     {

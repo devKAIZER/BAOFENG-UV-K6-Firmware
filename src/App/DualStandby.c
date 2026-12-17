@@ -206,6 +206,7 @@ extern Boolean DualStandbyNextPriorityTxChannel(void)
     count = DualStandbyChannelCount();
     next = DualStandbyNextAvailable(DualStandbyGetPriorityTxIndex(), count);
     dualStandby.priorityTxIndex = next;
+    DisplayStateBar();
     DisplayMonitorPriorityIndicator();
     return TRUE;
 }
