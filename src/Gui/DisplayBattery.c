@@ -8,7 +8,18 @@ void DisplayBatteryVol(U8 reFlash)
 
     (void)reFlash;
 
-    adc = UserADC_GetValOfBatt();
+    /* Prefer the filtered battery reading so the displayed voltage
+       matches the percentage and does not jump between samples. Fall
+       back to a fresh ADC conversion before the battery module has
+       been initialised (e.g. at power-on). */
+    if (battery.batDetDly != 0U)
+    {
+        adc = battery.batDetDly;
+    }
+    else
+    {
+        adc = UserADC_GetValOfBatt();
+    }
 
     /* 8-bit ADC count -> battery mV. 3300 mV is the assumed VDDA and
        374/100 is the assumed divider ratio (existing constants, kept;

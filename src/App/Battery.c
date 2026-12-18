@@ -61,7 +61,7 @@ static void DrawBatteryPercent(void)
     }
     else
     {
-        percent = (U8)(((U16)(adc - lo) * 100U) / (U16)(hi - lo));
+        percent = (U8)(((U16)(adc - lo) * 100U + (U16)((hi - lo) / 2U)) / (U16)(hi - lo));
     }
 
     LCD_ClearArea(0, 96, 32, 8);
@@ -198,17 +198,36 @@ static ENUM_BATT BatteryLevelWithHysteresis(U8 volt, ENUM_BATT current)
 
 extern void BatteryGetLevel(void)
 {
-    /* Discard the first conversion after a channel switch, then take
-       the averaged sample. */
-    UserADC_GetValOfBatt();
+    /* UserADC_GetValOfBatt() already discards the first conversion
+       after a channel switch, so a single call is enough. */
     battery.CurVolt = UserADC_GetValOfBatt();
 
-    /* Track the averaged ADC reading directly. The IIR filter that
-       used to live here lagged real charge changes by several
-       seconds, so a fully charged battery still showed a stale,
-       lower percentage. Sampling only happens outside TX / active
-       RX / audio, so a TX dip is never captured. */
-    battery.batDetDly = battery.CurVolt;
+    /* Light IIR filter on the averaged ADC count. Small noise (a few
+       counts) is smoothed, but a real change larger than the threshold
+       snaps immediately, so a fully charged battery no longer shows a
+       stale, lower percentage. Sampling only happens outside TX /
+       active RX / audio, so a TX dip is never captured. */
+    if (battery.batDetDly == 0U)
+    {
+        battery.batDetDly = battery.CurVolt;
+    }
+    else
+    {
+        S16 delta = (S16)battery.CurVolt - (S16)battery.batDetDly;
+        if (delta > 4 || delta < -4)
+        {
+            /* Real change: follow it immediately. */
+            battery.batDetDly = battery.CurVolt;
+        }
+        else
+        {
+            /* Exponential moving average (75/25) with rounding, so small
+               but consistent changes are tracked instead of being lost
+               to truncation. */
+            battery.batDetDly = (U8)(((U16)battery.batDetDly * 3U +
+                                     (U16)battery.CurVolt + 2U) / 4U);
+        }
+    }
 
     battery.batteryLevel = BatteryLevelWithHysteresis(battery.batDetDly,
                                                     battery.batteryLevel);
@@ -217,6 +236,7 @@ extern void BatteryGetLevel(void)
 extern void BatteryCheckTask(void)
 {
     U8 lastBatteryLevel = battery.batteryLevel;
+    U8 lastVolt = battery.batDetDly;
 
     if (g_rfState == RF_TX || alarmDat.alarmStates || g_rfRxState == WAIT_RXEND || Audio_CheckBusy())
     {
@@ -239,7 +259,10 @@ extern void BatteryCheckTask(void)
         return;
     }
 
-    if (lastBatteryLevel != battery.batteryLevel)
+    if (lastBatteryLevel != battery.batteryLevel ||
+        (lastVolt > battery.batDetDly
+             ? (U8)(lastVolt - battery.batDetDly)
+             : (U8)(battery.batDetDly - lastVolt)) >= 2U)
     {
         DisplayBattaryFlag(1);
     }

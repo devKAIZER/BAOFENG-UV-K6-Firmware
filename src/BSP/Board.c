@@ -238,20 +238,32 @@ uint8_t UserADC_GetValOfBatt(void)
 {
     uint32_t sum = 0;
     uint8_t i;
+    uint16_t sample;
 
-    /* Average 4 conversions of the 12-bit ADC, then round down to 8 bits.
+    /* Discard the first conversion after a channel switch: the ADC
+       sample-and-hold can still hold the previous channel's value,
+       which made the averaged reading jump. Channel 1 (PA1) is the
+       battery divider input. */
+    ADC1->CHSELR = 0;
+    ADC_ChannelConfig(ADC1, ADC_Channel_1, ADC_SampleTime_239_5Cycles);
+    ADC_StartOfConversion(ADC1);
+    while (ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC) == RESET);
+    ADC_ClearFlag(ADC1, ADC_FLAG_EOC);
+    (void)ADC_GetConversionValue(ADC1);
+
+    /* Average 4 conversions of the 12-bit ADC, then round to 8 bits.
        A single truncated sample made the displayed voltage and the level
-       thresholds jitter by one count. Channel 1 (PA1) is the battery
-       divider input; the divider ratio and VDDA are in the mV conversion
-       in DisplayBattery.c, not here. */
+       thresholds jitter by one count. The divider ratio and VDDA are in
+       the mV conversion in DisplayBattery.c, not here. */
     for (i = 0; i < 4; i++)
     {
         ADC1->CHSELR = 0;
         ADC_ChannelConfig(ADC1, ADC_Channel_1, ADC_SampleTime_239_5Cycles);
         ADC_StartOfConversion(ADC1);
-        while(ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC) == RESET);
+        while (ADC_GetFlagStatus(ADC1, ADC_FLAG_EOC) == RESET);
         ADC_ClearFlag(ADC1, ADC_FLAG_EOC);
-        sum += ADC_GetConversionValue(ADC1);
+        sample = ADC_GetConversionValue(ADC1);
+        sum += sample;
     }
     return (uint8_t)(((sum + 2U) / 4U + 8U) >> 4);
 }
