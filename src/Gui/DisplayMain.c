@@ -72,9 +72,21 @@ static void DisplayDualWatchStatus(void)
         LCD_DisplayNumber(DW_STATUS_Y, 31, (U8 *)offset, LCD_DIS_NORMAL);
     }
 
-    if (tx && vfo->tx->dcsCtsType != SUBAUDIO_NONE)
     {
-        LCD_DisplayNumber(DW_STATUS_Y, 43, (U8 *)"C", LCD_DIS_NORMAL);
+        U8 toneType = (vfo->rx->dcsCtsType != SUBAUDIO_NONE) ?
+                          vfo->rx->dcsCtsType : vfo->tx->dcsCtsType;
+        if (toneType == SUBAUDIO_CTS)
+        {
+            LCD_DisplayNumber(DW_STATUS_Y, 43, (U8 *)"C", LCD_DIS_NORMAL);
+        }
+        else if (toneType == SUBAUDIO_DCS_N || toneType == SUBAUDIO_DCS_I)
+        {
+            LCD_DisplayNumber(DW_STATUS_Y, 43, (U8 *)"D", LCD_DIS_NORMAL);
+        }
+        else if (toneType != SUBAUDIO_NONE)
+        {
+            LCD_DisplayNumber(DW_STATUS_Y, 43, (U8 *)"T", LCD_DIS_NORMAL);
+        }
     }
     if (g_radioInform.voxSwitch)
     {
@@ -147,6 +159,26 @@ extern void DisplayStateBar(void)
     if(g_radioInform.dtmfTone)
     {
         LCD_DisplayPicture(0,17,ICON_DTMF_SIZEX,ICON_DTMF_SIZEY,iconDTMF,LCD_DIS_NORMAL);
+    }
+
+    /* CTCSS/DCS tone indication on the status bar (single watch). */
+    if (g_radioInform.dualRxFlag == MONITOR_MODE_SINGLE)
+    {
+        STR_CH_VFO_INFO *vfo = &g_ChannelVfoInfo.chVfoInfo[g_ChannelVfoInfo.switchAB];
+        U8 toneType = (vfo->rx->dcsCtsType != SUBAUDIO_NONE) ?
+                          vfo->rx->dcsCtsType : vfo->tx->dcsCtsType;
+        if (toneType == SUBAUDIO_CTS)
+        {
+            LCD_DisplayNumber(0, 29, (U8 *)"C", LCD_DIS_NORMAL);
+        }
+        else if (toneType == SUBAUDIO_DCS_N || toneType == SUBAUDIO_DCS_I)
+        {
+            LCD_DisplayNumber(0, 29, (U8 *)"D", LCD_DIS_NORMAL);
+        }
+        else if (toneType != SUBAUDIO_NONE)
+        {
+            LCD_DisplayNumber(0, 29, (U8 *)"T", LCD_DIS_NORMAL);
+        }
     }
 
     /*Ƶܱ־*/
